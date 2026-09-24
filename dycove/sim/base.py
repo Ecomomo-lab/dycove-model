@@ -107,7 +107,7 @@ class HydroSimulationBase(ABC):
         self.simstate = SimulationTimeState(eco_year=1, ets=1, sim_time=sim_time, sim_time_unit=sim_time_unit,
                                             n_ets=n_ets, veg_interval=veg_interval, hydro_interval=hydro_interval,
                                             veg_active=self.veg_active,
-                                            morfac=int(self.engine.morph_vars["MorFac"]) if self.engine.morphology else None,
+                                            morfac=self.engine.get_morfac(),  # None if N/A
                                             ecofac=ecofac,
                                             refdate=self.engine.get_refdate()
                                             )
@@ -187,8 +187,8 @@ class HydroSimulationBase(ABC):
 
     def finalize_simulation(self):
         r.report("Merging outputs, cleaning up, and finalizing simulation...")
-        self.engine.prepare_output_reconciliation()
-        self.outputs.reconcile_vegetation_output(self.simstate)
+        #self.engine.prepare_output_reconciliation()
+        self.outputs.reconcile_vegetation_output()
         self.engine.cleanup()
         r.report("Simulation complete!")
 
@@ -197,9 +197,51 @@ class HydroEngineBase(ABC):
     """
     Abstract interface for hydrodynamic engines.
     
-    All hydrodynamic models must implement this interface to be compatible with the base 
-    hydrodynamic simulation class.
+    All hydrodynamic models must implement these abstract methods to be compatible with the 
+    base hydrodynamic simulation class.
+
+    We have also added a constructor to abstract the MPI configuration here instead of
+    separately in each engine class.
     """
+
+    def __init__(self):
+        self.configure_mpi()
+
+
+    def configure_mpi(self):
+        """ Configure MPI state for serial or parallel model execution. """
+
+        try:
+            from mpi4py import MPI
+
+        except ImportError:
+            self.comm = None
+            self.rank = 0
+            self.numprocs = 1
+            self.barrier = None
+            return
+
+        self.comm = MPI.COMM_WORLD
+        self.rank = self.comm.Get_rank()
+        self.numprocs = self.comm.Get_size()
+        self.barrier = self.comm.Barrier()
+
+
+    def is_parallel(self):
+        return self.numprocs > 1
+
+
+    def get_morfac(self):
+        """
+        Return the simulation MORFAC value. If specific engine class has no get_morfac() method, 
+        it inherits this method and returns None.
+        """
+        return None
+
+
+    # --------------------------------------------------------
+    # Abstract methods
+    # --------------------------------------------------------    
 
     @abstractmethod
     def initialize(self):
@@ -215,19 +257,21 @@ class HydroEngineBase(ABC):
         """
         pass
 
-    def prepare_output_reconciliation(self):
-        """Prepare engine-specific outputs before global output reconciliation."""
-        pass
+    # def prepare_output_reconciliation(self):
+    #     """Prepare engine-specific outputs before global output reconciliation."""
+    #     pass
 
     @abstractmethod
     def cleanup(self):
         """ Clean up resources. """
         pass
 
-    @abstractmethod
-    def get_rank(self):
-        """ Get current parallel processor/rank. """
-        pass
+    # @abstractmethod
+    # def get_rank(self):
+    #     """ Get current parallel processor/rank. """
+    #     pass
+    # NT: leaving this here for now in case future models require another refactoring
+    #     or different parallelization method
 
     @abstractmethod
     def get_refdate(self):
@@ -269,10 +313,10 @@ class HydroEngineBase(ABC):
         """ Perform checks on simulation time inputs. """
         pass
 
-    @abstractmethod
-    def is_parallel(self):
-        """ Return True if model is running in parallel based on number of active processors. """
-        pass
+    # @abstractmethod
+    # def is_parallel(self):
+    #     """ Return True if model is running in parallel based on number of active processors. """
+    #     pass
 
     @abstractmethod
     def merge_parallel_veg(self, OutputManager):

@@ -37,7 +37,7 @@ class OutputManager:
         for c in self.veg.cohorts:
 
             fname_base = f"cohort{c.cohort_id}_{c.n_ets:03d}"
-            fname = (fname_base + f"_proc{self.engine.get_rank()}" 
+            fname = (fname_base + f"_proc{self.engine.rank}" 
                      if self.engine.is_parallel() 
                      else fname_base
                      )
@@ -117,7 +117,7 @@ class OutputManager:
         ds.to_netcdf(directory / (filename + ".nc"), engine="scipy")
 
 
-    def reconcile_vegetation_output(self, simstate):
+    def reconcile_vegetation_output(self):
         """ 
         Merge vegetation outputs across MPI subdomains into single files.
 
@@ -131,9 +131,9 @@ class OutputManager:
         and directory access).
         """
         
-        if self.veg and self.engine.is_parallel() and self.engine.get_rank() == 0:
-            self.file_index = self.load_cohort_file_index()
-            self.engine.merge_parallel_veg(self)  # requires self object as argument
+        if self.veg and self.engine.is_parallel() and self.engine.rank == 0:
+            file_index = self.load_cohort_file_index()
+            self.engine.merge_parallel_veg(self.veg_dir, file_index, self.save_netcdf)
                              
 
     def load_cohort_file_index(self):

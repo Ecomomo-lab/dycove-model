@@ -226,9 +226,3 @@ StatsInterval                     =                 # Interval (in s) between si
 Writebalancefile                  = 0               # Write balance file (1: yes, 0: no)
 TimingsInterval                   =                 # Timings statistics output interval [Dd HH:MM:SS.ZZZ]
 Richardsononoutput                = 1               # Write Richardson numbers (1: yes, 0: no)
-
-[veg]
-Vegetationmodelnr                 = 1               # 1: Baptist et al. (2007) equation for calculation of vegetation roughness
-Clveg                             = 0.8             # Stem distance factor, default=0.8
-Cdveg                             = 1.1             # Stem Cd coefficient, default=0.7
-Cbveg                             = 0.7             # Stem stiffness coefficient, default=0.7
