@@ -131,10 +131,11 @@ class OutputManager:
         and directory access).
         """
         
-        if self.veg and self.engine.is_parallel() and self.engine.rank == 0:
-            file_index = self.load_cohort_file_index()
+        if self.veg and self.engine.is_parallel():
+            file_index = self.load_cohort_file_index() if self.engine.rank == 0 else None
+            # Actual merging will only occur on rank 0, but other ranks execute this for error handling 
             self.engine.merge_parallel_veg(self.veg_dir, file_index, self.save_netcdf)
-                             
+
 
     def load_cohort_file_index(self):
         # Load as separate method for testing purposes

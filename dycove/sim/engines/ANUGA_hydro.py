@@ -6,7 +6,7 @@ from datetime import datetime
 import numpy as np
 import xarray as xr
 from pathlib import Path
-# import json
+import traceback
 
 from dycove.sim.base import HydroSimulationBase, HydroEngineBase
 from dycove.sim.engines.ANUGA_baptist import Baptist_operator
@@ -15,18 +15,6 @@ from dycove.constants import H_LIM_VELOCITY
 
 
 r = Reporter()
-
-# def _import_anuga():
-#     """ Lazy loading of ANUGA parallel methods to avoid import errors when ANUGA will not be tested/used. """
-#     try:
-#         from anuga import myid, numprocs, finalize, barrier
-#         return myid, numprocs, finalize, barrier
-#     except ImportError:
-#         msg = ("The `anuga` package is not installed. "
-#                "Refer to the documentation for installation instructions.")
-#         r.report(msg, level="ERROR")
-#         raise ImportError(msg)
-
 
 class ANUGA(HydroSimulationBase):
     """
@@ -85,8 +73,6 @@ class AnugaEngine(HydroEngineBase):
     """
 
     def __init__(self, anuga_domain, vegetation=None):
-        # # Lazy anuga loading
-        # self.myid, self.numprocs, self.finalize, self.barrier = _import_anuga()
 
         super().__init__()  # sets MPI attributes
 
@@ -124,7 +110,7 @@ class AnugaEngine(HydroEngineBase):
         #   "step" method.
         # If performing a "big" step, reduce yieldstep so it equals save_interval
         yieldstep = min(seconds, self.save_interval)
-        self.barrier
+        self.barrier()
         for t in self.domain.evolve(yieldstep=yieldstep, 
                                     outputstep=self.save_interval,
                                     duration=seconds,
@@ -135,7 +121,7 @@ class AnugaEngine(HydroEngineBase):
             self.skip_step = True
 
         # Enforces wait time for all cores so they catch up to each other when this is called (ignored if not parallel)
-        self.barrier
+        self.barrier()
 
 
     def cleanup(self):
@@ -203,6 +189,25 @@ class AnugaEngine(HydroEngineBase):
         Uses ANUGA's internal global-local mapping dictionaries to mimic
         the merge process.
         """
+        
+        self.barrier()
+        error = None
+
+        if self.rank == 0:
+            try:
+                self.run_vegetation_file_merge(outputdir, file_index, save_as_netcdf)
+            except Exception as exc:
+                r.report(traceback.format_exc(), level="ERROR")
+                error = (
+                    f"Parallel vegetation file merge failed: {type(exc).__name__}: {exc}"
+                )
+
+        error = self.comm.bcast(error, root=0)
+        if error is not None:
+            raise RuntimeError(error)
+
+        
+    def run_vegetation_file_merge(self, outputdir, file_index, save_as_netcdf):
 
         sww_name = self.domain.get_name()
         base_name = sww_name[:-2]  # works because my_id == 0 for call to this method
@@ -259,8 +264,7 @@ class AnugaEngine(HydroEngineBase):
 
                     save_as_netcdf(outputdir, fname, merged, saved_attrs=merged_attrs)
 
-        for proc_file in proc_files_all:
-            proc_file.unlink()
+        self.remove_proc_files(proc_files_all)
 
 
     @staticmethod
@@ -283,3 +287,13 @@ class AnugaEngine(HydroEngineBase):
                 merged[key][f_gids[p]] = values[f_ids[p]]
 
         return merged
+
+
+    @staticmethod
+    def remove_proc_files(proc_files):
+        """ Remove/unlink parallel files after merging is complete. """
+        for proc_file in proc_files:
+            try:
+                proc_file.unlink(missing_ok=True)
+            except OSError as exc:
+                r.report(f"Could not remove {proc_file}: {exc}", level="WARNING")

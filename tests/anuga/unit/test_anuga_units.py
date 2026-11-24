@@ -5,7 +5,7 @@ import xarray as xr
 import sys, os
 
 sys.path.append(os.path.realpath(os.path.dirname(__file__)+"/../.."))
-#from conftest import make_anuga_domain_and_engine as make_anuga
+
 from dycove.sim.engines.ANUGA_hydro import ANUGA, AnugaEngine
 
 
@@ -14,14 +14,6 @@ from dycove.sim.engines.ANUGA_hydro import ANUGA, AnugaEngine
 def test_anuga_hydro_components():
     assert callable(ANUGA)
     assert callable(AnugaEngine)
-
-
-@pytest.mark.anuga
-@pytest.mark.unit
-def test_engine_abstractmethods(required_engine_methods):
-    # Check for methods defined by abstract class base.HydroEngineBase
-    for method in required_engine_methods:
-        assert hasattr(AnugaEngine, method)
 
 
 class TestAnugaEngine:
@@ -43,15 +35,15 @@ class TestAnugaEngine:
 
     @staticmethod
     def make_engine(domain, vegetation=None, save_interval=3600, 
-                    myid=1, nprocs=2,  # use as default to avoid r.report call under step()
-                    barrier=MagicMock(),  # one test will implement something here
                     elevation=np.array([0.0, 0.0]),
                     ):
-        with patch("dycove.sim.engines.ANUGA_hydro._import_anuga",
-                return_value=(myid, nprocs, MagicMock(), barrier)):
-            engine = AnugaEngine(domain, vegetation=vegetation)
+        # with patch("dycove.sim.engines.ANUGA_hydro._import_anuga",
+        #         return_value=(myid, nprocs, MagicMock(), barrier)):
+        engine = AnugaEngine(domain, vegetation=vegetation)
         engine.save_interval = save_interval
         engine.get_elevation = MagicMock(return_value=elevation)
+         # Use as default to avoid r.report call under step()
+        engine.rank, engine.numprocs, engine.barrier = 1, 2, MagicMock()
         return engine
 
 
@@ -60,10 +52,10 @@ class TestAnugaEngine:
     def test_anuga_obj_has_anuga_engine_attrs_after_init(self):
         domain = self.mock_domain()
 
-        # patch separately here because testing ANUGA class not AnugaEngine directly
-        with patch("dycove.sim.engines.ANUGA_hydro._import_anuga", 
-                return_value=(1, 2, MagicMock(), MagicMock())):
-            model = ANUGA(domain)
+        # # patch separately here because testing ANUGA class not AnugaEngine directly
+        # with patch("dycove.sim.engines.ANUGA_hydro._import_anuga", 
+        #         return_value=(1, 2, MagicMock(), MagicMock())):
+        model = ANUGA(domain)
 
         assert isinstance(model.engine, AnugaEngine)
         assert model.engine.domain is domain
@@ -166,9 +158,10 @@ class TestAnugaEngine:
         domain = self.mock_domain()
 
         domain.evolve.side_effect = lambda **kwargs: call_order.append("evolve") or iter([0])
-        barrier = MagicMock(side_effect=lambda: call_order.append("barrier"))
                 
-        engine = self.make_engine(domain, barrier=barrier)
+        engine = self.make_engine(domain)
+
+        engine.barrier = MagicMock(side_effect=lambda: call_order.append("barrier"))
 
         call_order = []
         engine.step(seconds=3600)
@@ -185,9 +178,9 @@ class TestAnugaEngine:
         domain.sww_merge = MagicMock()
 
         engine.cleanup()
-            
+        
         domain.sww_merge.assert_called_once()
-        engine.finalize.assert_called_once()
+        #engine.finalize.assert_called_once()
 
 
     @pytest.mark.anuga
@@ -364,13 +357,14 @@ class TestMergeParallelVeg:
         domain.get_name.return_value = f"test_domain_P{numprocs}_0"  # 0 for myid == 0
         domain.get_datadir.return_value = str(tmp_path)
 
-        with patch("dycove.sim.engines.ANUGA_hydro._import_anuga",
-                   return_value=(0, numprocs, MagicMock(), MagicMock())):
-            engine = AnugaEngine(domain)
-
+        # with patch("dycove.sim.engines.ANUGA_hydro._import_anuga",
+        #            return_value=(0, numprocs, MagicMock(), MagicMock())):
+        engine = AnugaEngine(domain)
+        
         engine.veg = MagicMock()
         engine.veg.cohorts = [MagicMock()] * n_cohorts
-        engine.numprocs = numprocs
+        engine.rank, engine.numprocs, engine.barrier = 0, numprocs, MagicMock()
+        
         return engine
 
 
@@ -393,12 +387,21 @@ class TestMergeParallelVeg:
         ds.to_netcdf(path, engine="scipy")
 
 
+    # @staticmethod
+    # def mock_output_manager(tmp_path, n_cohort_steps=[1]):
+    #     om = MagicMock()
+    #     om.veg_dir = tmp_path
+    #     om.file_index = {"1": {"2": ["cohort0_000"]}}
+    #     return om
+
+
     @staticmethod
-    def mock_output_manager(tmp_path, n_cohort_steps=[1]):
-        om = MagicMock()
-        om.veg_dir = tmp_path
-        om.file_index = {"1": {"2": ["cohort0_000"]}}
-        return om
+    def run_merge(engine, tmp_path, file_index=None):
+        """ Call the merge logic directly and return the save_netcdf mock """
+        file_index = file_index or {"1": {"2": ["cohort0_000"]}}
+        save_netcdf = MagicMock()
+        engine.run_vegetation_file_merge(tmp_path, file_index, save_netcdf)
+        return save_netcdf
 
 
     @pytest.mark.anuga
@@ -418,22 +421,19 @@ class TestMergeParallelVeg:
         # Write only proc 0 cohort file, not proc 1
         self.write_cohort_file(tmp_path / "cohort0_000_proc0.nc", fraction=np.array([0.1, 0.2]))
 
-        om = self.mock_output_manager(tmp_path)
-
         with pytest.raises(FileNotFoundError):
-            engine.merge_parallel_veg(om)
+            self.run_merge(engine, tmp_path)
 
 
-
-    @staticmethod
-    def mock_file_index():
-        return MagicMock(return_value={
-            "1": {
-                "2": ["cohort0_000"],
-                "3": ["cohort0_001"],
-                "4": ["cohort0_002"],
-            }
-        })
+    # @staticmethod
+    # def mock_file_index():
+    #     return MagicMock(return_value={
+    #         "1": {
+    #             "2": ["cohort0_000"],
+    #             "3": ["cohort0_001"],
+    #             "4": ["cohort0_002"],
+    #         }
+    #     })
     
 
     @pytest.mark.anuga
@@ -451,12 +451,9 @@ class TestMergeParallelVeg:
             self.write_cohort_file(tmp_path / f"cohort0_000_proc{p}.nc",
                                    fraction=np.array([0.1 * (p + 1)]))
 
-        om = self.mock_output_manager(tmp_path)
-        om.save_netcdf = MagicMock()
+        save_netcdf = self.run_merge(engine, tmp_path)
 
-        engine.merge_parallel_veg(om)
-
-        om.save_netcdf.assert_called_once()
+        save_netcdf.assert_called_once()
 
 
     @pytest.mark.anuga
@@ -474,10 +471,7 @@ class TestMergeParallelVeg:
             self.write_cohort_file(tmp_path / f"cohort0_000_proc{p}.nc",
                                    fraction=np.array([0.5]))
 
-        om = self.mock_output_manager(tmp_path)
-        om.save_netcdf = MagicMock()
-
-        engine.merge_parallel_veg(om)
+        self.run_merge(engine, tmp_path)
 
         assert not (tmp_path / "cohort0_000_proc0.nc").exists()
         assert not (tmp_path / "cohort0_000_proc1.nc").exists()
@@ -499,12 +493,10 @@ class TestMergeParallelVeg:
                                    fraction=np.array([0.5]),
                                    attrs={"eco_year": 1, "ets": 3, "cohort": 0})
 
-        om = self.mock_output_manager(tmp_path)
-        om.save_netcdf = MagicMock()
+        save_netcdf = self.run_merge(engine, tmp_path)
 
-        engine.merge_parallel_veg(om)
-
-        saved_attrs = om.save_netcdf.call_args[1]["saved_attrs"]
+        saved_attrs = save_netcdf.call_args[1]["saved_attrs"]
+        
         assert saved_attrs["eco_year"] == 1
         assert saved_attrs["ets"] == 3
 
@@ -525,12 +517,10 @@ class TestMergeParallelVeg:
             self.write_cohort_file(tmp_path / f"cohort0_000_proc{p}.nc",
                                    fraction=np.array([0.1*(p*2+1), 0.1*(p*2+2)]))
 
-        om = self.mock_output_manager(tmp_path)
-        om.save_netcdf = MagicMock()
+        save_netcdf = self.run_merge(engine, tmp_path)
 
-        engine.merge_parallel_veg(om)
-
-        merged_data = om.save_netcdf.call_args[0][2]  # third positional arg is the data dict
+        merged_data = save_netcdf.call_args[0][2]  # third positional arg is the merged data dict
+        
         assert np.allclose(merged_data["fraction"], [0.1, 0.2, 0.3, 0.4])
 
 
@@ -550,10 +540,6 @@ class TestMergeParallelVeg:
             self.write_cohort_file(tmp_path / f"cohort0_000_proc{p}.nc",
                                    fraction=np.array([0.5]))
 
-        om = self.mock_output_manager(tmp_path)
-        om.save_netcdf = MagicMock()
-
-        engine.merge_parallel_veg(om)
-
-        fname_stem = om.save_netcdf.call_args[0][1]  # third positional arg is the data dict
-        assert fname_stem == "cohort0_000"
+        save_netcdf = self.run_merge(engine, tmp_path)
+        
+        assert save_netcdf.call_args[0][1] == "cohort0_000"

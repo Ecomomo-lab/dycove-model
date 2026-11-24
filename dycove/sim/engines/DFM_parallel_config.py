@@ -114,24 +114,6 @@ class PartitionMapper:
                         np.asarray(ds[dom_var].values, dtype=np.int32),
                     )
 
-            # if ("mesh2d_netelem_globalnr" in ds
-            #     and "mesh2d_netelem_domain" in ds
-            # ):
-            #     net_globalnr = np.asarray(
-            #         ds["mesh2d_netelem_globalnr"].values,
-            #         dtype=np.int64,
-            #     )
-            #     net_domain = np.asarray(
-            #         ds["mesh2d_netelem_domain"].values,
-            #         dtype=np.int32,
-            #     )
-
-            # elif ("iglobal_s" in ds and "idomain" in ds):
-            #     net_globalnr = np.asarray(ds["iglobal_s"].values, dtype=np.int64)
-            #     net_domain = np.asarray(ds["idomain"].values, dtype=np.int32)
-
-            # else:
-
             raise RuntimeError(
                 f"Partition mesh {net_file.name} does not contain "
                 "a recognized global-cell/ownership metadata pair. "
@@ -165,25 +147,10 @@ class PartitionMapper:
         if not found.all():
             missing = self.partition_globalnr[~found][0]
 
-        # owner_lookup = {
-        #     int(gid): int(owner)
-        #     for gid, owner
-        #     in zip(net_globalnr, net_domain)
-        # }
-
-        # try:
-        #     assert self.partition_globalnr is not None  # for Pylance ...
-        #     partition_domain = np.asarray(
-        #         [owner_lookup[int(gid)] for gid in self.partition_globalnr],
-        #         dtype=np.int32,
-        #     )
-        # except KeyError as exc:
-
             raise RuntimeError(
-                #f"Rank {self.rank}: BMI global cell {exc.args[0]} "
                 f"Rank {self.rank}: BMI global cell {missing} "
                 f"not found in local partition mesh {net_file.name}"
-            ) # from exc
+            )
 
         partition_domain = sorted_domain[pos].astype(np.int32)
         partition_owned = partition_domain == self.rank

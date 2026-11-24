@@ -2,7 +2,7 @@
 #  DFM_hydro.py
 ###############################################################
 
-import re
+import traceback
 import os
 import sys
 from types import ModuleType
@@ -271,7 +271,7 @@ class DFMEngine(HydroEngineBase):
             flush=True,
         )
 
-        self.barrier
+        self.barrier()
 
 
     def set_parallel_vars(self):
@@ -310,87 +310,40 @@ class DFMEngine(HydroEngineBase):
         into the reconstructed global arrays; ghost-cell copies are ignored.
         """
 
-        self.prepare_output_reconciliation()
+        self.barrier()
+        error = None
 
-        if not hasattr(self, "partition_maps"):
-            raise RuntimeError(
-                "Parallel partition mappings are unavailable on rank 0."
-            )
+        if self.rank == 0:
+            try:
+                # NT: removing this because any error should be caught by the Exception
+                #     and I think it would be better to catch this via a test
+                # if not hasattr(self, "partition_maps"):
+                #     raise RuntimeError(
+                #         "Parallel partition mappings are unavailable on rank 0."
+                #     )
 
-        owned_global_ids = self.get_owned_global_cell_ids(self.partition_maps)
-        n_global = len(owned_global_ids)
+                # Merge DFM files
+                self.run_dfm_mapmerge(
+                    self.model_dir, 
+                    self.dfm_path, 
+                    self.mdu_path, 
+                    self.partition_maps
+                )
 
-        target_global_ids = self.get_merged_map_cell_order(
-            self.model_dir, 
-            self.mdu_path, 
-            owned_global_ids
-        )
+                # Merge vegetation files
+                self.run_vegetation_file_merge(outputdir, file_index, save_as_netcdf)
 
-        global_to_output = {int(gid): i for i, gid in enumerate(target_global_ids)}
+            except Exception as exc:
+                r.report(traceback.format_exc(), level="ERROR")
+                error = (f"Parallel DFM map reconstruction failed: {type(exc).__name__}: {exc}")
 
-        # NT: we don't need this, we already have a general print statement elsewhere
-        # r.report(
-        #     f"DYCOVE DFM: merging vegetation output from "
-        #     f"{nprocs} ranks onto {n_global} global cells "
-        #     f"in merged DFM map order"
-        # )
-
-        proc_files_all = []
-
-        for year in file_index:
-            for ets in file_index[year]:
-                for fname in file_index[year][ets]:
-
-                    merged, attrs, proc_files = self.merge_parallel_cohort_file(
-                        outputdir,
-                        fname,
-                        self.partition_maps,
-                        global_to_output,
-                        n_global,
-                    )
-
-                    proc_files_all += proc_files
-                    save_as_netcdf(outputdir, fname, merged, saved_attrs=attrs)
-
-        for proc_file in proc_files_all:
-            proc_file.unlink()
-
-
-    def prepare_output_reconciliation(self):
-        """
-        Prepare parallel DFM output for global vegetation reconstruction.
-
-        All ranks finish writing partition-local output before rank 0
-        reconstructs the global DFM map. The merged map defines the
-        authoritative global-cell ordering used by merge_parallel_veg().
-        """
-        # NT: don't need this because reconcile_vegetation_output already has a parallel check
-        # if not self.is_parallel():
-        #     return
-
-        self.barrier
-
-        # error = None
-
-        #if self.rank == 0:
-        try:
-            self.merge_parallel_dfm_map(
-                self.model_dir, 
-                self.dfm_path, 
-                self.mdu_path, 
-                self.partition_maps
-            )
-        except Exception as exc:
-            error = (
-                "Parallel DFM map reconstruction failed: "
-                f"{type(exc).__name__}: {exc}"
-            )
-
-        # self.raise_parallel_root_error(error)
+        error = self.comm.bcast(error, root=0)
+        if error is not None:
+            raise RuntimeError(error)
 
 
     @staticmethod
-    def merge_parallel_dfm_map(model_dir, dfm_path, mdu_path, partition_maps):
+    def run_dfm_mapmerge(model_dir, dfm_path, mdu_path, partition_maps):
         """
         Merge rank-local DFM map files into one global map file using
         Deltares' native ``dfmoutput mapmerge`` utility.
@@ -434,36 +387,49 @@ class DFMEngine(HydroEngineBase):
             "--force",
         ]
 
-        # r.report(
-        #     "DYCOVE DFM: merging parallel DFM map files"
-        # )
-
         subprocess.run(cmd, check=True, cwd=output_dir)
 
         if not merged_map.exists():
             raise RuntimeError(f"DFM map merge did not create {merged_map}")
 
-        # r.report(
-        #     f"DYCOVE DFM: merged map created: {merged_map.name}"
-        # )
 
+    def run_vegetation_file_merge(self, outputdir, file_index, save_as_netcdf):
+        """
+        Merge parallel vegetation files.
 
-    # def raise_parallel_root_error(self, error):
-    #     """
-    #     Broadcast a rank-0 error to all MPI ranks and raise it consistently.
+        Get subdomain cell ID mapping, loop over files that have been saved and 
+        tracked in file_index, save merged files, then delete old parallel files.
+        """
 
-    #     This prevents non-root ranks from waiting indefinitely at a later
-    #     synchronization point if a rank-0 output-reconstruction step fails.
-    #     """
-    #     # if not self.is_parallel():
-    #     #     if error is not None:
-    #     #         raise RuntimeError(error)
-    #     #     return
+        owned_global_ids = self.get_owned_global_cell_ids(self.partition_maps)
+        n_global = len(owned_global_ids)
 
-    #     error = self.comm.bcast(error if self.rank == 0 else None, root=0)
+        target_global_ids = self.get_merged_map_cell_order(
+            self.model_dir, 
+            self.mdu_path, 
+            owned_global_ids
+        )
 
-    #     if error is not None:
-    #         raise RuntimeError(error)
+        global_to_output = {int(gid): i for i, gid in enumerate(target_global_ids)}
+
+        proc_files_all = []
+
+        for year in file_index:
+            for ets in file_index[year]:
+                for fname in file_index[year][ets]:
+
+                    merged, attrs, proc_files = self.merge_parallel_cohort_file(
+                        outputdir,
+                        fname,
+                        self.partition_maps,
+                        global_to_output,
+                        n_global,
+                    )
+
+                    proc_files_all += proc_files
+                    save_as_netcdf(outputdir, fname, merged, saved_attrs=attrs)
+
+        self.remove_proc_files(proc_files_all)
 
 
     @staticmethod
@@ -600,14 +566,13 @@ class DFMEngine(HydroEngineBase):
             proc_files.append(proc_file)
 
         return merged, merged_attrs, proc_files
-    
-        # OutputManager.save_netcdf(
-        #     outputdir,
-        #     fname,
-        #     merged,
-        #     saved_attrs=merged_attrs,
-        # )
 
-        # r.report(
-        #     f"DYCOVE DFM: merged {fname}.nc"
-        # )
+    
+    @staticmethod
+    def remove_proc_files(proc_files):
+        """ Remove/unlink parallel files after merging is complete. """
+        for proc_file in proc_files:
+            try:
+                proc_file.unlink(missing_ok=True)
+            except OSError as exc:
+                r.report(f"Could not remove {proc_file}: {exc}", level="WARNING")

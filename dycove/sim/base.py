@@ -3,6 +3,7 @@
 ###############################################################
 
 from abc import ABC, abstractmethod
+from typing import Callable
 import numpy as np
 
 from dycove.sim.coupler import VegetationCoupler
@@ -186,6 +187,7 @@ class HydroSimulationBase(ABC):
 
 
     def finalize_simulation(self):
+        self.engine.barrier()
         r.report("Merging outputs, cleaning up, and finalizing simulation...")
         #self.engine.prepare_output_reconciliation()
         self.outputs.reconcile_vegetation_output()
@@ -205,11 +207,9 @@ class HydroEngineBase(ABC):
     """
 
     def __init__(self):
-        self.configure_mpi()
-
-
-    def configure_mpi(self):
         """ Configure MPI state for serial or parallel model execution. """
+
+        self.barrier: Callable[[], None]
 
         try:
             from mpi4py import MPI
@@ -218,13 +218,13 @@ class HydroEngineBase(ABC):
             self.comm = None
             self.rank = 0
             self.numprocs = 1
-            self.barrier = None
+            self.barrier = lambda: None
             return
 
         self.comm = MPI.COMM_WORLD
-        self.rank = self.comm.Get_rank()
-        self.numprocs = self.comm.Get_size()
-        self.barrier = self.comm.Barrier()
+        self.rank = self.comm.rank
+        self.numprocs = self.comm.size
+        self.barrier = self.comm.Barrier
 
 
     def is_parallel(self):
@@ -313,12 +313,11 @@ class HydroEngineBase(ABC):
         """ Perform checks on simulation time inputs. """
         pass
 
-    # @abstractmethod
-    # def is_parallel(self):
-    #     """ Return True if model is running in parallel based on number of active processors. """
-    #     pass
-
     @abstractmethod
-    def merge_parallel_veg(self, OutputManager):
-        """ Merge vegetation output files across MPI subdomains into single files. """
+    def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
+        """ 
+        Merge vegetation output files across MPI subdomains into single files. 
+        
+        Arguments come from OutputManager in outputs.py.
+        """
         pass

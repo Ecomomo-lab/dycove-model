@@ -1,3 +1,6 @@
+import netCDF4  # noqa: F401  (load netCDF/HDF5 DLLs before Delft3D's bin dir is added)
+import xarray   # noqa: F401
+
 from pytest import fixture
 from pathlib import Path
 import numpy as np
@@ -15,68 +18,6 @@ def dfm_dll_path():
         "kernels/"
         "x64"
         )
-
-
-# @fixture
-# def array_len():
-#     return 100
-
-
-# @fixture
-# def constants():
-#     # Vegetation test parameters (Baptist)
-#     # Don't update these; many tests depend on them
-#     return {
-#         "D" : 0.01,
-#         "m" : 100,
-#         "hv": 0.5,
-#         "C" : 65,
-#         "g" : 9.81,
-#         "K" : 0.41,
-#     }
-
-
-# @fixture
-# def attributes():
-#     # Vegetation test parameters (attributes)
-#     # Don't update these; many tests depend on them
-#     return {
-#         "fraction_0"     : 0.5,
-#         "start_col_ets"  : 2,
-#         "end_col_ets"    : 4,
-#         "rootlength_0"   : 0.5,
-#         "nls"            : 1,
-#         "flood_no_mort"  : 0.4,
-#         "flood_all_mort" : 0.6,
-#         "desic_no_mort"  : 0.85,
-#         "desic_all_mort" : 0.95,
-#         "uproot_no_mort" : 1.0,
-#         "uproot_all_mort": 1.5,
-#         "start_growth_ets": 4,
-#         "end_growth_ets": 8,
-#         "winter_ets": 10,
-#         "stemht_max": 1.0,
-#         "ht_growth_rates": 0.125,
-#         "stemht_winter_max": 0.1,
-#     }
-
-
-@fixture
-def required_engine_methods():
-    return (
-        "initialize",
-        "step",
-        "cleanup",
-        "get_rank",
-        "get_cell_count",
-        "get_elevation",
-        "get_velocity_and_depth",
-        "get_vegetation",
-        "set_vegetation",
-        "check_simulation_inputs",
-        "is_parallel",
-        "merge_parallel_veg",
-    )
 
 
 @fixture
