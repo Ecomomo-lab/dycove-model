@@ -174,7 +174,8 @@ class SimulationTimeState:
             if 350 <= self.days_per_year <= 380:
                 msg = f"ecofac = {self.ecofac:d} corresponds to {self.days_per_year:.2f} days per year, OK."
                 r.report(msg, level="INFO")
-            else:
+            # Don't raise error if morph is on but no veg; default veg_interval/n_ets may not match with morfac/ecofac
+            elif self.veg_active:
                 msg = (f"Input parameters (ecofac = {self.ecofac:d}, veg_interval = {self.veg_interval}, "
                         f"and n_ets = {self.n_ets}) correspond to {self.days_per_year:.2f} days per year. "
                         "Please check these three inputs for consistency. "

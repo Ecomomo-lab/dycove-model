@@ -230,5 +230,5 @@ Richardsononoutput                = 1               # Write Richardson numbers (
 [veg]
 Vegetationmodelnr                 = 1               # 1: Baptist et al. (2007) equation for calculation of vegetation roughness
 Clveg                             = 0.8             # Stem distance factor, default=0.8
-Cdveg                             = 1.1             # Stem Cd coefficient, default=0.7
+Cdveg                             = 1.1             # Stem Cd coefficient, default
 Cbveg                             = 0.7             # Stem stiffness coefficient, default=0.7

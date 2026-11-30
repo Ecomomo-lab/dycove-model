@@ -19,8 +19,8 @@ from gen_anuga_domain_from_regions import RectangSlopeDomainGenerator as Rectang
 
 HydroDomain = RectangDomain("rectang_beach",
                             ["exterior.csv", "interior.csv"],
-                            [800, 200],
-                            plotting=True
+                            [800, 400],     # max triangle area in each region
+                            plotting=False  # will plot the mesh itself
                             )
 
 #------------------------------------------------------------------------------
@@ -28,7 +28,7 @@ HydroDomain = RectangDomain("rectang_beach",
 #------------------------------------------------------------------------------
 
 # define simulation time period
-sim_time = 4
+sim_time = 2
 time_unit = "eco-morphodynamic years"  # 'hydrodynamic days' or 'eco-morphodynamic years'
 
 # create vegetation species objects

@@ -16,6 +16,7 @@ from dycove.sim.engines.DFM_mdu_config import MduConfig
 from dycove.sim.engines.DFM_parallel_config import PartitionMapper
 from dycove.utils.simulation_reporting import Reporter
 from dycove.constants import H_LIM_VELOCITY
+from dycove import dfm_mdu_varnames as dvars
 
 
 r = Reporter()
@@ -40,8 +41,21 @@ class DFM(HydroSimulationBase):
 
     This class connects the generic :class:`~dycove.sim.base.HydroSimulationBase`
     to :class:`~dycove.sim.base.engines.DFM_hydro.DFMEngine`, providing a
-    consistent Python interface for running D-Flow FM through its BMI and DIMR
-    interfaces.
+    consistent Python interface for running DFM through its BMI and DIMR.
+
+    Parameters
+    ----------
+    dfm_path : Path or str
+        Path to the root Delft3D-FM installation directory. Might look like this:
+        'path/to/installation/Delft3D Flexible Mesh Suite HM (2021.03)/plugins/DeltaShell.Dimr/kernels/x64'
+        or
+        'path/to/installation/Delft3D FM Suite 2026.02.x64/x64/lib'
+    config_path : Path or str
+        Path to DIMR XML configuration file ``dimr_config.xml``
+    mdu_path : Path or str
+        Path to DFM MDU file.
+    vegetation : VegetationSpecies or MultipleVegetationSpecies, optional
+        Vegetation object.
 
     Notes
     -----
@@ -53,9 +67,9 @@ class DFM(HydroSimulationBase):
 
     def __init__(self, dfm_path, config_path, mdu_path, vegetation=None):
 
-        # build DFM engine
+        # Build DFM engine
         engine = DFMEngine(dfm_path, config_path, mdu_path, vegetation)
-        # pass DFM engine to the base class
+        # Pass DFM engine to the base class
         super().__init__(engine)
 
 
@@ -71,18 +85,6 @@ class DFMEngine(HydroEngineBase):
     - Ensures that required input files are present and are consistent
       with simulation settings.
 
-    Parameters
-    ----------
-    dfm_path : Path or str
-        Path to the root Delft3D-FM installation directory. Might look like this:
-        'C:/Program Files (x86)/Deltares/Delft3D Flexible Mesh Suite HM (2021.03)/plugins/DeltaShell.Dimr/kernels/x64'
-    config_path : Path or str
-        Path to DIMR configuration file ``dimr_config.xml``
-    mdu_path : Path or str
-        Path to DFM MDU file.
-    vegetation : VegetationSpecies or MultipleVegetationSpecies, optional
-        Vegetation object passed down from the base simulation.
-
     Notes
     -----
     - Vegetation files (.xyz) required by DFM vegetation module are auto-created
@@ -93,23 +95,12 @@ class DFMEngine(HydroEngineBase):
 
     """
 
-    def __init__(self, dfm_path, config_path, mdu_path, vegetation=None):
+    def __init__(self, dfm_path, config_path, mdu_path, vegetation):
 
         super().__init__()  # sets MPI attributes
 
         self.dfm_path = Path(dfm_path)
-        self.configure_library_paths()
-
-        # ----- Verify libraries exist ----- #
-        if not self.dflowfm_path.exists():
-            raise FileNotFoundError(
-                f"D-Flow FM library not found: {self.dflowfm_path}"
-            )
-
-        if not self.dimr_path.exists():
-            raise FileNotFoundError(
-                f"DIMR library not found: {self.dimr_path}"
-            )
+        self.dll_dirs, self.dflowfm_path, self.dimr_path = self.configure_library_paths()
 
         self.BMIWrapper = _import_bmi()
 
@@ -127,21 +118,64 @@ class DFMEngine(HydroEngineBase):
     def configure_library_paths(self):
         """Configure DFM and DIMR library paths for the current OS."""
         if os.name == "nt":
-            self.dll_dirs = self.add_dll_directories(self.dfm_path)
-            self.dflowfm_path = self.dfm_path / "dflowfm/bin/dflowfm.dll"
-            self.dimr_path = self.dfm_path / "dimr/bin/dimr_dll.dll"
+            dll_dirs, dflowfm_path, dimr_path = self.get_windows_paths()
         elif os.name == "posix":
-            self.dll_dirs = []
-            self.dflowfm_path = self.dfm_path / "lib/libdflowfm.so"
-            self.dimr_path = self.dfm_path / "lib/libdimr.so"
+            dll_dirs     = []
+            dflowfm_path = self.dfm_path / "lib/libdflowfm.so"
+            dimr_path    = self.dfm_path / "lib/libdimr.so"
         else:
             raise OSError(
                 f"Unsupported operating system for DYCOVE-DFM: {os.name}"
             )
+        return dll_dirs, dflowfm_path, dimr_path
 
 
-    @staticmethod
-    def add_dll_directories(dfm_path):
+    def get_windows_paths(self):
+        """
+        Find file paths for dflowfm and dimr dlls and call add_dll_directories() to add them to 
+        the windows path.
+        """
+
+        # NT note: at some point this needs to be made more robust. It is not clear to me the
+        #          extent to which these paths and file names (eg, 'dimr_dll.dll' vs 'dimr.dll') 
+        #          can vary among installations.
+        
+        # DeltaShell path will have DLLs broken out into different folders
+        deltashell_dirs = ["dflowfm/bin", "dimr/bin", "share/bin"]
+        deltashell_dirs_exist = all((self.dfm_path / name).is_dir() for name in deltashell_dirs)
+
+        # If DLLs are together in a single folder (dll_path), they *should* have these names
+        dll_file_names = ["dflowfm.dll", "dimr.dll"]
+        dll_files_exist_in_one_dir = all((self.dfm_path / name).is_file() for name in dll_file_names)
+
+        if deltashell_dirs_exist:
+            dll_dirs = [self.dfm_path / d / "bin" for d in ["dflowfm", "dimr", "share"]]
+            dflowfm_path = self.dfm_path / "dflowfm/bin/dflowfm.dll"
+            dimr_path    = self.dfm_path / "dimr/bin/dimr_dll.dll"
+        
+        elif dll_files_exist_in_one_dir:
+            dll_dirs     = [self.dfm_path]
+            dflowfm_path = self.dfm_path / "dflowfm.dll"
+            dimr_path    = self.dfm_path / "dimr.dll"
+
+        else:
+            msg = ("The DLL path or file names specified do not match what is expected. "
+                   "If the path is correct, this could be due to changes on the Deltares side: "
+                   "please open an issue on GitHub.")
+            r.report(msg, level="ERROR")
+            raise ValueError(msg)
+
+        if not dflowfm_path.exists():
+            raise FileNotFoundError(f"D-Flow FM library not found: {dflowfm_path}")
+        if not dimr_path.exists():
+            raise FileNotFoundError(f"DIMR library not found: {dimr_path}")
+        
+        self.add_dll_directories(dll_dirs)
+
+        return dll_dirs, dflowfm_path, dimr_path
+
+
+    def add_dll_directories(self, directory_list):
         """
         Add DLL paths to env before calling BMI.
 
@@ -150,18 +184,10 @@ class DFMEngine(HydroEngineBase):
         Note that for versions of python 3.7 and earlier, you would need to set the env
         variables differently:
 
-        .. code-block:: python
-
-           os.environ['PATH'] = os.path.join(dfm_path, 'share', 'bin') + ";" +
-                                os.path.join(dfm_path, 'dflowfm', 'bin') + ";" + ... )
+        os.environ['PATH'] = os.path.join(dfm_path, 'share', 'bin') + ";" +
+                             os.path.join(dfm_path, 'dflowfm', 'bin') + ";" + ... )
         """
-        return [os.add_dll_directory(dfm_path / Path("dflowfm/bin")),
-                os.add_dll_directory(dfm_path / Path("dimr/bin")),
-                os.add_dll_directory(dfm_path / Path("share/bin")),
-                os.add_dll_directory(dfm_path / Path("dwaves/bin")),
-                os.add_dll_directory(dfm_path / Path("esmf/scripts")),
-                os.add_dll_directory(dfm_path / Path("swan/scripts")),
-                ]
+        return [os.add_dll_directory(d) for d in directory_list]
 
 
     def open_bmi_wrappers(self):
@@ -200,7 +226,7 @@ class DFMEngine(HydroEngineBase):
 
     def get_refdate(self):
         # This input has a line in the MDU file, but most other models probably don't care what the date is and we can just hardcode the date
-        refdatestr = self.mdu_config.mdu_vars["RefDate"]
+        refdatestr = self.mdu_config.mdu_vars[dvars.REFDATE]
         return datetime(int(refdatestr[:4]), int(refdatestr[4:6]), int(refdatestr[6:]))
 
 
@@ -247,11 +273,10 @@ class DFMEngine(HydroEngineBase):
         the time specified in the MDU needs to be arbitrarily large enough so that we never
         run into the issue of the model stopping prematurely.
         """
-        if simstate.hydro_sim_days*86400 > int(self.mdu_config.mdu_vars["TStop"]):
-            msg = (f"Model simulation time specified in MDU file (TStop = {self.mdu_config.mdu_vars['TStop']}) "
-                   "not long enough based on the inputs provided for sim_years, n_ets, and veg_interval, which "
-                   f"give simulation length of {simstate.hydro_sim_days*86400}. Please provide an arbitrarily "
-                   "larger number for TStop in MDU file.")
+        if simstate.hydro_sim_days*86400 > int(self.mdu_config.mdu_vars[dvars.TSTOP]):
+            msg = (f"Model simulation time specified in MDU file (TStop = {self.mdu_config.mdu_vars[dvars.TSTOP]}) not long enough based on "
+                   "the inputs provided for sim_years, n_ets, and veg_interval, which give simulation length of "
+                   f"{simstate.hydro_sim_days*86400}. Please provide an arbitrarily larger number for TStop in MDU file.")
             r.report(msg, level="ERROR")
             raise ValueError(msg)
 
