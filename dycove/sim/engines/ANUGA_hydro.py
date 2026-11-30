@@ -6,7 +6,7 @@ from datetime import datetime
 import numpy as np
 import xarray as xr
 from pathlib import Path
-import json
+import traceback
 
 from dycove.sim.base import HydroSimulationBase, HydroEngineBase
 from dycove.sim.engines.ANUGA_baptist import Baptist_operator
@@ -15,18 +15,6 @@ from dycove.constants import H_LIM_VELOCITY
 
 
 r = Reporter()
-
-def _import_anuga():
-    """ Lazy loading of ANUGA parallel methods to avoid import errors when ANUGA will not be tested/used. """
-    try:
-        from anuga import myid, numprocs, finalize, barrier
-        return myid, numprocs, finalize, barrier
-    except ImportError:
-        msg = ("The `anuga` package is not installed. "
-               "Refer to the documentation for installation instructions.")
-        r.report(msg, level="ERROR")
-        raise ImportError(msg)
-
 
 class ANUGA(HydroSimulationBase):
     """
@@ -85,8 +73,8 @@ class AnugaEngine(HydroEngineBase):
     """
 
     def __init__(self, anuga_domain, vegetation=None):
-        # Lazy anuga loading
-        self.myid, self.numprocs, self.finalize, self.barrier = _import_anuga()
+
+        super().__init__()  # sets MPI attributes
 
         self.domain = anuga_domain
         self.model_dir = self.domain.get_datadir()
@@ -127,7 +115,7 @@ class AnugaEngine(HydroEngineBase):
                                     outputstep=self.save_interval,
                                     duration=seconds,
                                     skip_initial_step=self.skip_step):
-            if self.myid == 0:
+            if self.rank == 0:
                 r.report(self.domain.timestepping_statistics())    
             # Skip initial yieldstep for all future loops, to avoid rerunning yieldsteps at "restart"
             self.skip_step = True
@@ -139,7 +127,7 @@ class AnugaEngine(HydroEngineBase):
     def cleanup(self):
         if self.is_parallel():
             self.domain.sww_merge(delete_old=True)
-            self.finalize()
+            #self.finalize()  # don't think we need this explicitly
 
 
     def get_refdate(self):
@@ -186,26 +174,40 @@ class AnugaEngine(HydroEngineBase):
             
 
     def check_simulation_inputs(self, simstate):
-        # Nothing implemented yet
+        # Nothing implemented/needed yet
         pass
 
 
     # --------------------------------------------------------
-    # Parallel methods
+    # merge_parallel_veg
     # --------------------------------------------------------
-    
-    def get_rank(self):
-        return self.myid
-    
-    
-    def is_parallel(self):
-        return True if self.numprocs > 1 else False
 
+    def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
+        """
+        Merge rank-local DYCOVE vegetation files into a global file.
 
-    def merge_parallel_veg(self, OutputManager):
+        Uses ANUGA's internal global-local mapping dictionaries to mimic
+        the merge process.
+        """
+        
+        self.barrier()
+        error = None
 
-        outputdir = OutputManager.veg_dir
-        file_index = OutputManager.file_index
+        if self.rank == 0:
+            try:
+                self.run_vegetation_file_merge(outputdir, file_index, save_as_netcdf)
+            except Exception as exc:
+                r.report(traceback.format_exc(), level="ERROR")
+                error = (
+                    f"Parallel vegetation file merge failed: {type(exc).__name__}: {exc}"
+                )
+
+        error = self.comm.bcast(error, root=0)
+        if error is not None:
+            raise RuntimeError(error)
+
+        
+    def run_vegetation_file_merge(self, outputdir, file_index, save_as_netcdf):
 
         sww_name = self.domain.get_name()
         base_name = sww_name[:-2]  # works because my_id == 0 for call to this method
@@ -224,45 +226,45 @@ class AnugaEngine(HydroEngineBase):
         f_ids = [np.where(tri_full_flag[p] == 1)[0] for p in range(self.numprocs)]
         f_gids = [tri_l2g[p][f_ids[p]] for p in range(self.numprocs)]
 
+        proc_files_all = []
+
         for year in file_index:
             for ets in file_index[year]:
                 for fname in file_index[year][ets]:
 
                     local_data = []
-                    c_merged_attrs = None
+                    merged_attrs = None
 
                     for p in range(self.numprocs):
-                        c_file_sub = outputdir / f"{fname}_proc{p}.nc"
+                        proc_file = outputdir / f"{fname}_proc{p}.nc"
 
-                        if not c_file_sub.exists():
+                        if not proc_file.exists():
                             msg = (f"No individual processor (proc) output files found with name "
                                    f"'{fname}_proc{p}.nc', but filename was found in the output "
                                    "index file.")
                             r.report(msg, level="ERROR")
                             raise FileNotFoundError(msg)
 
-                        with xr.open_dataset(c_file_sub) as c_sub:
+                        with xr.open_dataset(proc_file) as c_sub:
                             if p == 0:
-                                c_merged_attrs = dict(c_sub.attrs)
+                                merged_attrs = dict(c_sub.attrs)
 
                             local_data.append(
                                 {k: v.values for k, v in c_sub.data_vars.items()}
                             )
 
-                        c_file_sub.unlink()
+                        proc_files_all.append(proc_file) 
 
-                    c_merged = self.merge_local_to_global(local_data=local_data,
-                                                        f_gids=f_gids,
-                                                        f_ids=f_ids,
-                                                        n_global=n_global,
-                                                        )
+                    merged = self.merge_local_to_global(
+                        local_data=local_data, 
+                        f_gids=f_gids, 
+                        f_ids=f_ids, 
+                        n_global=n_global
+                    )
 
-                    OutputManager.save_netcdf(
-                        outputdir,
-                        fname,
-                        c_merged,
-                        saved_attrs=c_merged_attrs
-                        )
+                    save_as_netcdf(outputdir, fname, merged, saved_attrs=merged_attrs)
+
+        self.remove_proc_files(proc_files_all)
 
 
     @staticmethod
@@ -285,3 +287,13 @@ class AnugaEngine(HydroEngineBase):
                 merged[key][f_gids[p]] = values[f_ids[p]]
 
         return merged
+
+
+    @staticmethod
+    def remove_proc_files(proc_files):
+        """ Remove/unlink parallel files after merging is complete. """
+        for proc_file in proc_files:
+            try:
+                proc_file.unlink(missing_ok=True)
+            except OSError as exc:
+                r.report(f"Could not remove {proc_file}: {exc}", level="WARNING")

@@ -17,7 +17,7 @@ class TestOutputManager:
         engine.veg = MagicMock()
         engine.model_dir = "/tmp/test_model"
         engine.is_parallel.return_value = is_parallel
-        engine.get_rank.return_value = rank
+        engine.rank = rank
         return engine
 
 
@@ -218,33 +218,22 @@ class TestOutputManager:
 
 
     @pytest.mark.unit
-    def test_reconcile_calls_merge_when_parallel_and_rank0_and_veg_active(self):
-        engine = self.mock_engine(is_parallel=True, rank=0)
+    def test_reconcile_calls_merge_when_parallel_and_veg_active(self):
+        engine = self.mock_engine(is_parallel=True)
         om = self.make_output_manager(engine)
 
         with patch.object(om, "load_cohort_file_index"):
-            om.reconcile_vegetation_output(self.mock_simstate())
+            om.reconcile_vegetation_output()
 
         engine.merge_parallel_veg.assert_called_once()
 
 
     @pytest.mark.unit
     def test_reconcile_does_not_merge_when_not_parallel(self):
-        engine = self.mock_engine(is_parallel=False, rank=0)
+        engine = self.mock_engine(is_parallel=False)
         om = self.make_output_manager(engine)
 
-        om.reconcile_vegetation_output(self.mock_simstate())
-
-        engine.merge_parallel_veg.assert_not_called()
-
-
-    @pytest.mark.unit
-    def test_reconcile_does_not_merge_when_parallel_but_not_rank_0(self):
-        """ Non-root processors should not trigger a merge """
-        engine = self.mock_engine(is_parallel=True, rank=1)
-        om = self.make_output_manager(engine)
-
-        om.reconcile_vegetation_output(self.mock_simstate())
+        om.reconcile_vegetation_output()
 
         engine.merge_parallel_veg.assert_not_called()
 
@@ -252,37 +241,13 @@ class TestOutputManager:
     @pytest.mark.unit
     def test_reconcile_does_not_merge_when_not_veg_active(self):
         """ Non-vegetation simulation should not trigger anything (b/c no files) """
-        engine = self.mock_engine(is_parallel=True, rank=0)
+        engine = self.mock_engine(is_parallel=True)
         om = self.make_output_manager(engine)
 
         om.veg = None
-        om.reconcile_vegetation_output(self.mock_simstate())
+        om.reconcile_vegetation_output()
 
         engine.merge_parallel_veg.assert_not_called()
-
-
-    @pytest.mark.unit
-    def test_reconcile_passes_self_to_merge_parallel(self):
-        """ merge_parallel_veg requires the OutputManager instance as argument """
-        engine = self.mock_engine(is_parallel=True, rank=0)
-        om = self.make_output_manager(engine)
-
-        with patch.object(om, "load_cohort_file_index"):
-            om.reconcile_vegetation_output(self.mock_simstate())
-
-        assert engine.merge_parallel_veg.call_args[0][0] is om
-
-
-    @pytest.mark.unit
-    def test_reconcile_self_has_file_index_attr(self):
-        """ merge_parallel_veg requires the file index to be read """
-        engine = self.mock_engine(is_parallel=True, rank=0)
-        om = self.make_output_manager(engine)
-
-        with patch.object(om, "load_cohort_file_index"):
-            om.reconcile_vegetation_output(self.mock_simstate())
-
-        assert hasattr(om, "file_index")
 
 
     @pytest.mark.unit

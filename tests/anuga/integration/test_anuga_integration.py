@@ -4,8 +4,8 @@ import sys, os
 
 sys.path.append(os.path.realpath(os.path.dirname(__file__)+"/../.."))
 from conftest import make_anuga_domain_and_engine as make_anuga
-    
-    
+
+
 @mark.anuga
 @mark.integration
 def test_anuga_dycove_serial(sample_data_path, tmp_path):
@@ -58,7 +58,7 @@ def test_merge_parallel_veg(sample_data_path, tmp_path):
     om = OutputManager(engine)
 
     # Load example cohort file index
-    om.file_index = om.load_cohort_file_index()
+    file_index = om.load_cohort_file_index()
 
     # Shortcutting to this method allows bypass of creating VegetationSpecies object
-    engine.merge_parallel_veg(om)
+    engine.merge_parallel_veg(om.veg_dir, file_index, om.save_netcdf)

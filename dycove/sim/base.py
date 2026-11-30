@@ -3,6 +3,7 @@
 ###############################################################
 
 from abc import ABC, abstractmethod
+from typing import Callable
 import numpy as np
 
 from dycove.sim.coupler import VegetationCoupler
@@ -107,7 +108,7 @@ class HydroSimulationBase(ABC):
         self.simstate = SimulationTimeState(eco_year=1, ets=1, sim_time=sim_time, sim_time_unit=sim_time_unit,
                                             n_ets=n_ets, veg_interval=veg_interval, hydro_interval=hydro_interval,
                                             veg_active=self.veg_active,
-                                            morfac=int(self.engine.morph_vars["MorFac"]) if self.engine.morphology else None,
+                                            morfac=self.engine.get_morfac(),  # None if N/A
                                             ecofac=ecofac,
                                             refdate=self.engine.get_refdate()
                                             )
@@ -127,6 +128,8 @@ class HydroSimulationBase(ABC):
             self.outputs.save_simulation_metadata(self.simstate)
             self.run_simulation_with_vegetation()
 
+        self.finalize_simulation()
+
 
     def verify_eco_args(self, inputs: dict):
         non_default_inputs = [values[0] != values[1] for name, values in inputs.items()]
@@ -143,7 +146,6 @@ class HydroSimulationBase(ABC):
         for hts in range(self.simstate.n_hydro_steps):
             r.print_runtime_updates(self.simstate, hts, self.veg_active)
             self.hydro_step(self.simstate.veg_interval)  # run a big step
-        self.finalize_simulation()
 
 
     def run_simulation_with_vegetation(self):
@@ -152,7 +154,6 @@ class HydroSimulationBase(ABC):
             self.eco_hydro_loop(self.simstate.n_hydro_substeps, self.simstate.hydro_interval)
             self.veg_coupler.update(self.simstate, self.hydrostats)
             self.outputs.save_vegetation_step(self.simstate, vts)
-        self.finalize_simulation()
 
 
     def eco_hydro_loop(self, n_substeps, interval):
@@ -186,9 +187,9 @@ class HydroSimulationBase(ABC):
 
 
     def finalize_simulation(self):
+        self.engine.barrier()
         r.report("Merging outputs, cleaning up, and finalizing simulation...")
-        self.engine.prepare_output_reconciliation()
-        self.outputs.reconcile_vegetation_output(self.simstate)
+        self.outputs.reconcile_vegetation_output()
         self.engine.cleanup()
         r.report("Simulation complete!")
 
@@ -197,9 +198,49 @@ class HydroEngineBase(ABC):
     """
     Abstract interface for hydrodynamic engines.
     
-    All hydrodynamic models must implement this interface to be compatible with the base 
-    hydrodynamic simulation class.
+    All hydrodynamic models must implement these abstract methods to be compatible with the 
+    base hydrodynamic simulation class.
+
+    We have also added a constructor to abstract the MPI configuration here instead of
+    separately in each engine class.
     """
+
+    def __init__(self):
+        """ Configure MPI state for serial or parallel model execution. """
+
+        self.barrier: Callable[[], None]
+
+        try:
+            from mpi4py import MPI
+
+        except ImportError:
+            self.comm = None
+            self.rank = 0
+            self.numprocs = 1
+            self.barrier = lambda: None
+            return
+
+        self.comm = MPI.COMM_WORLD
+        self.rank = self.comm.rank
+        self.numprocs = self.comm.size
+        self.barrier = self.comm.Barrier
+
+
+    def is_parallel(self):
+        return self.numprocs > 1
+
+
+    def get_morfac(self):
+        """
+        Return the simulation MORFAC value. If specific engine class has no get_morfac() method, 
+        it inherits this method and returns None.
+        """
+        return None
+
+
+    # --------------------------------------------------------
+    # Abstract methods
+    # --------------------------------------------------------    
 
     @abstractmethod
     def initialize(self):
@@ -215,19 +256,21 @@ class HydroEngineBase(ABC):
         """
         pass
 
-    def prepare_output_reconciliation(self):
-        """Prepare engine-specific outputs before global output reconciliation."""
-        pass
+    # def prepare_output_reconciliation(self):
+    #     """Prepare engine-specific outputs before global output reconciliation."""
+    #     pass
 
     @abstractmethod
     def cleanup(self):
         """ Clean up resources. """
         pass
 
-    @abstractmethod
-    def get_rank(self):
-        """ Get current parallel processor/rank. """
-        pass
+    # @abstractmethod
+    # def get_rank(self):
+    #     """ Get current parallel processor/rank. """
+    #     pass
+    # NT: leaving this here for now in case future models require another refactoring
+    #     or different parallelization method
 
     @abstractmethod
     def get_refdate(self):
@@ -270,11 +313,10 @@ class HydroEngineBase(ABC):
         pass
 
     @abstractmethod
-    def is_parallel(self):
-        """ Return True if model is running in parallel based on number of active processors. """
-        pass
-
-    @abstractmethod
-    def merge_parallel_veg(self, OutputManager):
-        """ Merge vegetation output files across MPI subdomains into single files. """
+    def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
+        """ 
+        Merge vegetation output files across MPI subdomains into single files. 
+        
+        Arguments come from OutputManager in outputs.py.
+        """
         pass

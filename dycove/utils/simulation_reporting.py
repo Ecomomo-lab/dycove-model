@@ -50,7 +50,9 @@ class Reporter:
         elif level == "ERROR":
             self.logger.error(msg)
         else:
-            self.logger.log(level, msg)
+            self.logger.warning(
+                f"Unrecognized log level/type '{level}'; logging as WARNING: {msg}"
+            )
 
 
     def print_model_time_info(self, simstate, veg_active):
