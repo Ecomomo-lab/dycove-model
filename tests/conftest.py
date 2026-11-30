@@ -1,4 +1,3 @@
-import netCDF4  # noqa: F401  (load netCDF/HDF5 DLLs before Delft3D's bin dir is added)
 import xarray   # noqa: F401
 
 from pytest import fixture

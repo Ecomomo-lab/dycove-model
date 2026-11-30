@@ -128,6 +128,8 @@ class HydroSimulationBase(ABC):
             self.outputs.save_simulation_metadata(self.simstate)
             self.run_simulation_with_vegetation()
 
+        self.finalize_simulation()
+
 
     def verify_eco_args(self, inputs: dict):
         non_default_inputs = [values[0] != values[1] for name, values in inputs.items()]
@@ -144,7 +146,6 @@ class HydroSimulationBase(ABC):
         for hts in range(self.simstate.n_hydro_steps):
             r.print_runtime_updates(self.simstate, hts, self.veg_active)
             self.hydro_step(self.simstate.veg_interval)  # run a big step
-        self.finalize_simulation()
 
 
     def run_simulation_with_vegetation(self):
@@ -153,7 +154,6 @@ class HydroSimulationBase(ABC):
             self.eco_hydro_loop(self.simstate.n_hydro_substeps, self.simstate.hydro_interval)
             self.veg_coupler.update(self.simstate, self.hydrostats)
             self.outputs.save_vegetation_step(self.simstate, vts)
-        self.finalize_simulation()
 
 
     def eco_hydro_loop(self, n_substeps, interval):
@@ -189,7 +189,6 @@ class HydroSimulationBase(ABC):
     def finalize_simulation(self):
         self.engine.barrier()
         r.report("Merging outputs, cleaning up, and finalizing simulation...")
-        #self.engine.prepare_output_reconciliation()
         self.outputs.reconcile_vegetation_output()
         self.engine.cleanup()
         r.report("Simulation complete!")

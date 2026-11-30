@@ -32,10 +32,14 @@ class TestHydroSimulationBase:
     @staticmethod
     def make_sim(engine):
         """ Instantiate HydroSimulationBase with all heavy dependencies mocked out """
-        with patch("dycove.sim.coupler.VegetationCoupler"), \
-             patch("dycove.sim.outputs.OutputManager"), \
-             patch("dycove.sim.simulation_data.SimulationTimeState"), \
-             patch("dycove.sim.simulation_data.HydrodynamicStats"):
+        # with patch("dycove.sim.coupler.VegetationCoupler"), \
+        #      patch("dycove.sim.outputs.OutputManager"), \
+        #      patch("dycove.sim.simulation_data.SimulationTimeState"), \
+        #      patch("dycove.sim.simulation_data.HydrodynamicStats"):
+        with patch("dycove.sim.base.VegetationCoupler"), \
+             patch("dycove.sim.base.OutputManager"), \
+             patch("dycove.sim.base.SimulationTimeState"), \
+             patch("dycove.sim.base.HydrodynamicStats"):
             sim = ConcreteHydroSimulation(engine)  # a minimal concrete subclass of HydroSimulationBase
         return sim
 
@@ -48,9 +52,9 @@ class TestHydroSimulationBase:
         sim.run_simulation_with_vegetation = MagicMock()
         sim.run_simulation_without_vegetation = MagicMock()
 
-        with patch("dycove.sim.simulation_data.SimulationTimeState"), \
-             patch("dycove.sim.simulation_data.HydrodynamicStats"), \
-             patch("dycove.sim.outputs.OutputManager"):
+        with patch("dycove.sim.base.SimulationTimeState"), \
+             patch("dycove.sim.base.HydrodynamicStats"), \
+             patch("dycove.sim.base.OutputManager"):
             sim.run_simulation(sim_time=1, sim_time_unit="hydrodynamic days")
 
         sim.run_simulation_with_vegetation.assert_called_once()
@@ -64,9 +68,9 @@ class TestHydroSimulationBase:
         sim.run_simulation_with_vegetation = MagicMock()
         sim.run_simulation_without_vegetation = MagicMock()
 
-        with patch("dycove.sim.simulation_data.SimulationTimeState"), \
-             patch("dycove.sim.simulation_data.HydrodynamicStats"), \
-             patch("dycove.sim.outputs.OutputManager"):
+        with patch("dycove.sim.base.SimulationTimeState"), \
+             patch("dycove.sim.base.HydrodynamicStats"), \
+             patch("dycove.sim.base.OutputManager"):
             sim.run_simulation(sim_time=1, sim_time_unit="hydrodynamic days")
 
         sim.run_simulation_without_vegetation.assert_called_once()
@@ -87,9 +91,9 @@ class TestHydroSimulationBase:
         sim = self.make_sim(engine)
         sim.run_simulation_with_vegetation = MagicMock()
 
-        with patch("dycove.sim.simulation_data.SimulationTimeState"), \
-             patch("dycove.sim.simulation_data.HydrodynamicStats"), \
-             patch("dycove.sim.outputs.OutputManager"):
+        with patch("dycove.sim.base.SimulationTimeState"), \
+             patch("dycove.sim.base.HydrodynamicStats"), \
+             patch("dycove.sim.base.OutputManager"):
             sim.run_simulation(sim_time=1, sim_time_unit="hydrodynamic days", n_ets=7)  # should not raise b/c veg=True
 
 
@@ -99,9 +103,10 @@ class TestHydroSimulationBase:
         sim = self.make_sim(engine)
         sim.run_simulation_with_vegetation = MagicMock()
 
-        with patch("dycove.sim.simulation_data.SimulationTimeState"), \
-             patch("dycove.sim.simulation_data.HydrodynamicStats"), \
-             patch("dycove.sim.outputs.OutputManager"):
+        with patch("dycove.sim.base.SimulationTimeState"), \
+             patch("dycove.sim.base.HydrodynamicStats"), \
+             patch("dycove.sim.base.OutputManager"), \
+             patch("dycove.sim.base.r"):
             sim.run_simulation(sim_time=1, sim_time_unit="hydrodynamic days")  # should not raise b/c default
 
 
@@ -111,9 +116,9 @@ class TestHydroSimulationBase:
         sim = self.make_sim(engine)
         sim.run_simulation_without_vegetation = MagicMock()
 
-        with patch("dycove.sim.simulation_data.SimulationTimeState"), \
-             patch("dycove.sim.simulation_data.HydrodynamicStats"), \
-             patch("dycove.sim.outputs.OutputManager"):
+        with patch("dycove.sim.base.SimulationTimeState"), \
+             patch("dycove.sim.base.HydrodynamicStats"), \
+             patch("dycove.sim.base.OutputManager"):
             sim.run_simulation(sim_time=1, sim_time_unit="hydrodynamic days")
 
         engine.initialize.assert_called_once()
@@ -138,7 +143,6 @@ class TestHydroSimulationBase:
         assert sim.eco_hydro_loop.call_count == 3
         assert sim.veg_coupler.update.call_count == 3
         assert sim.outputs.save_vegetation_step.call_count == 3
-        sim.finalize_simulation.assert_called_once()
 
 
     @pytest.mark.unit
@@ -158,33 +162,32 @@ class TestHydroSimulationBase:
         sim.hydrostats.reset.assert_called_once()
         assert sim.engine.get_elevation.call_count == 2
 
-    @pytest.mark.unit
-    def test_finalize_simulation_prepares_outputs_before_reconcile_and_cleanup(
-        self,
-    ):
-        """Engine output preparation occurs before reconciliation and cleanup."""
-        engine = self.mock_engine(veg=True)
-        sim = self.make_sim(engine)
+    ### NT note: not needed anymore because we condensed/removed prepare_output_reconciliation()
+    # @pytest.mark.unit
+    # def test_finalize_simulation_prepares_outputs_before_reconcile_and_cleanup(self):
+    #     """Engine output preparation occurs before reconciliation and cleanup."""
+    #     engine = self.mock_engine(veg=True)
+    #     sim = self.make_sim(engine)
 
-        sim.outputs = MagicMock()
-        sim.simstate = MagicMock()
+    #     sim.outputs = MagicMock()
+    #     sim.simstate = MagicMock()
 
-        call_order = []
+    #     call_order = []
 
-        engine.prepare_output_reconciliation.side_effect = (
-            lambda: call_order.append("prepare")
-        )
-        sim.outputs.reconcile_vegetation_output.side_effect = (
-            lambda simstate: call_order.append("reconcile")
-        )
-        engine.cleanup.side_effect = (
-            lambda: call_order.append("cleanup")
-        )
+    #     engine.prepare_output_reconciliation.side_effect = (
+    #         lambda: call_order.append("prepare")
+    #     )
+    #     sim.outputs.reconcile_vegetation_output.side_effect = (
+    #         lambda simstate: call_order.append("reconcile")
+    #     )
+    #     engine.cleanup.side_effect = (
+    #         lambda: call_order.append("cleanup")
+    #     )
 
-        sim.finalize_simulation()
+    #     sim.finalize_simulation()
 
-        assert call_order == [
-            "prepare",
-            "reconcile",
-            "cleanup",
-        ]
+    #     assert call_order == [
+    #         "prepare",
+    #         "reconcile",
+    #         "cleanup",
+    #     ]
