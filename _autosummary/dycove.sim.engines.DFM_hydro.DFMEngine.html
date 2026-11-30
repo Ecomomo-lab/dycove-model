@@ -99,7 +99,7 @@
 <h1>dycove.sim.engines.DFM_hydro.DFMEngine<a class="headerlink" href="#dycove-sim-engines-dfm-hydro-dfmengine" title="Link to this heading"></a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="dycove.sim.engines.DFM_hydro.DFMEngine">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">dycove.sim.engines.DFM_hydro.</span></span><span class="sig-name descname"><span class="pre">DFMEngine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dfm_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mdu_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vegetation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">dycove.sim.engines.DFM_hydro.</span></span><span class="sig-name descname"><span class="pre">DFMEngine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dfm_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mdu_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vegetation</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine" title="Link to this definition"></a></dt>
 <dd><p>Engine interface for DFM hydro-morphodynamic model.</p>
 <p>This engine:</p>
 <ul class="simple">
@@ -109,17 +109,6 @@ DFM-specific <code class="docutils literal notranslate"><span class="pre">BMI-py
 <li><p>Ensures that required input files are present and are consistent
 with simulation settings.</p></li>
 </ul>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>dfm_path</strong> (<em>Path</em><em> or </em><em>str</em>) – Path to the root Delft3D-FM installation directory. Might look like this:
-‘C:/Program Files (x86)/Deltares/Delft3D Flexible Mesh Suite HM (2021.03)/plugins/DeltaShell.Dimr/kernels/x64’</p></li>
-<li><p><strong>config_path</strong> (<em>Path</em><em> or </em><em>str</em>) – Path to DIMR configuration file <code class="docutils literal notranslate"><span class="pre">dimr_config.xml</span></code></p></li>
-<li><p><strong>mdu_path</strong> (<em>Path</em><em> or </em><em>str</em>) – Path to DFM MDU file.</p></li>
-<li><p><strong>vegetation</strong> (<a class="reference internal" href="dycove.sim.vegetation.VegetationSpecies.html#dycove.sim.vegetation.VegetationSpecies" title="dycove.sim.vegetation.VegetationSpecies"><em>VegetationSpecies</em></a><em> or </em><a class="reference internal" href="dycove.sim.vegetation.MultipleVegetationSpecies.html#dycove.sim.vegetation.MultipleVegetationSpecies" title="dycove.sim.vegetation.MultipleVegetationSpecies"><em>MultipleVegetationSpecies</em></a><em>, </em><em>optional</em>) – Vegetation object passed down from the base simulation.</p></li>
-</ul>
-</dd>
-</dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
 <li><p>Vegetation files (.xyz) required by DFM vegetation module are auto-created
@@ -130,16 +119,16 @@ and the native merged DFM map ordering.</p></li>
 </ul>
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.engines.DFM_hydro.DFMEngine.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dfm_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mdu_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vegetation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine.__init__" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dfm_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mdu_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vegetation</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine.__init__" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <p class="rubric">Methods</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.__init__" title="dycove.sim.engines.DFM_hydro.DFMEngine.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(dfm_path, config_path, mdu_path[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.__init__" title="dycove.sim.engines.DFM_hydro.DFMEngine.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(dfm_path, config_path, mdu_path, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories" title="dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_dll_directories</span></code></a>(dfm_path)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories" title="dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_dll_directories</span></code></a>(directory_list)</p></td>
 <td><p>Add DLL paths to env before calling BMI.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.add_extforcefile_to_mdu" title="dycove.sim.engines.DFM_hydro.DFMEngine.add_extforcefile_to_mdu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_extforcefile_to_mdu</span></code></a>()</p></td>
@@ -205,70 +194,73 @@ and the native merged DFM map ordering.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.get_velocity_and_depth" title="dycove.sim.engines.DFM_hydro.DFMEngine.get_velocity_and_depth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_velocity_and_depth</span></code></a>()</p></td>
 <td><p>Return velocity magnitude and depth arrays at cell-centers.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.initialize" title="dycove.sim.engines.DFM_hydro.DFMEngine.initialize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">initialize</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.get_windows_paths" title="dycove.sim.engines.DFM_hydro.DFMEngine.get_windows_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_windows_paths</span></code></a>()</p></td>
+<td><p>Find file paths for dflowfm and dimr dlls and call add_dll_directories() to add them to the windows path.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.initialize" title="dycove.sim.engines.DFM_hydro.DFMEngine.initialize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">initialize</span></code></a>()</p></td>
 <td><p>Prepare engine to run (allocate memory, read/check inputs, print start, etc.)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.is_parallel" title="dycove.sim.engines.DFM_hydro.DFMEngine.is_parallel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_parallel</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.is_parallel" title="dycove.sim.engines.DFM_hydro.DFMEngine.is_parallel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_parallel</span></code></a>()</p></td>
 <td><p>Return True if model is running in parallel based on number of active processors.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.load_partition_mapping" title="dycove.sim.engines.DFM_hydro.DFMEngine.load_partition_mapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_partition_mapping</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.load_partition_mapping" title="dycove.sim.engines.DFM_hydro.DFMEngine.load_partition_mapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_partition_mapping</span></code></a>()</p></td>
 <td><p>Build local DFM cell ownership/global numbering in BMI order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.map_partition_ownership" title="dycove.sim.engines.DFM_hydro.DFMEngine.map_partition_ownership"><code class="xref py py-obj docutils literal notranslate"><span class="pre">map_partition_ownership</span></code></a>(net_globalnr, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.map_partition_ownership" title="dycove.sim.engines.DFM_hydro.DFMEngine.map_partition_ownership"><code class="xref py py-obj docutils literal notranslate"><span class="pre">map_partition_ownership</span></code></a>(net_globalnr, ...)</p></td>
 <td><p>Map partition ownership metadata into DFM BMI-local order.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_cohort_file" title="dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_cohort_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_cohort_file</span></code></a>(OutputManager, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_cohort_file" title="dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_cohort_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_cohort_file</span></code></a>(OutputManager, ...)</p></td>
 <td><p>Merge one cohort output across all DFM MPI partitions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_dfm_map" title="dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_dfm_map"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_dfm_map</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_dfm_map" title="dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_dfm_map"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_dfm_map</span></code></a>()</p></td>
 <td><p>Merge rank-local DFM map files into one global map file using Deltares' native <code class="docutils literal notranslate"><span class="pre">dfmoutput</span> <span class="pre">mapmerge</span></code> utility.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_veg" title="dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_veg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_veg</span></code></a>(OutputManager)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_veg" title="dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_veg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_veg</span></code></a>(OutputManager)</p></td>
 <td><p>Merge rank-local DYCOVE vegetation files into global files.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.open_bmi_wrappers" title="dycove.sim.engines.DFM_hydro.DFMEngine.open_bmi_wrappers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_bmi_wrappers</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.open_bmi_wrappers" title="dycove.sim.engines.DFM_hydro.DFMEngine.open_bmi_wrappers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_bmi_wrappers</span></code></a>()</p></td>
 <td><p>Create BMI wrapper objects for DFM and DIMR</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.parallel_barrier" title="dycove.sim.engines.DFM_hydro.DFMEngine.parallel_barrier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parallel_barrier</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.parallel_barrier" title="dycove.sim.engines.DFM_hydro.DFMEngine.parallel_barrier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parallel_barrier</span></code></a>()</p></td>
 <td><p>Synchronize DFM MPI ranks.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.prepare_output_reconciliation" title="dycove.sim.engines.DFM_hydro.DFMEngine.prepare_output_reconciliation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prepare_output_reconciliation</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.prepare_output_reconciliation" title="dycove.sim.engines.DFM_hydro.DFMEngine.prepare_output_reconciliation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prepare_output_reconciliation</span></code></a>()</p></td>
 <td><p>Prepare parallel DFM output for global vegetation reconstruction.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.raise_parallel_root_error" title="dycove.sim.engines.DFM_hydro.DFMEngine.raise_parallel_root_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raise_parallel_root_error</span></code></a>(error)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.raise_parallel_root_error" title="dycove.sim.engines.DFM_hydro.DFMEngine.raise_parallel_root_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raise_parallel_root_error</span></code></a>(error)</p></td>
 <td><p>Broadcast a rank-0 error to all MPI ranks and raise it consistently.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.read_partition_cell_metadata" title="dycove.sim.engines.DFM_hydro.DFMEngine.read_partition_cell_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_partition_cell_metadata</span></code></a>(net_file)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.read_partition_cell_metadata" title="dycove.sim.engines.DFM_hydro.DFMEngine.read_partition_cell_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_partition_cell_metadata</span></code></a>(net_file)</p></td>
 <td><p>Read global cell IDs and ownership from a partition mesh.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.set_vegetation" title="dycove.sim.engines.DFM_hydro.DFMEngine.set_vegetation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_vegetation</span></code></a>(stemdensity, stemdiameter, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.set_vegetation" title="dycove.sim.engines.DFM_hydro.DFMEngine.set_vegetation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_vegetation</span></code></a>(stemdensity, stemdiameter, ...)</p></td>
 <td><p>Push vegetation arrays back into the numerical model.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.setup_parallel" title="dycove.sim.engines.DFM_hydro.DFMEngine.setup_parallel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup_parallel</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.setup_parallel" title="dycove.sim.engines.DFM_hydro.DFMEngine.setup_parallel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup_parallel</span></code></a>()</p></td>
 <td><p>Configure DIMR for MPI parallel execution.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.step" title="dycove.sim.engines.DFM_hydro.DFMEngine.step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">step</span></code></a>(seconds)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.step" title="dycove.sim.engines.DFM_hydro.DFMEngine.step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">step</span></code></a>(seconds)</p></td>
 <td><p>Advance the hydrodynamic model forward by a given number of seconds.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.vegetation_file_check" title="dycove.sim.engines.DFM_hydro.DFMEngine.vegetation_file_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">vegetation_file_check</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.vegetation_file_check" title="dycove.sim.engines.DFM_hydro.DFMEngine.vegetation_file_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">vegetation_file_check</span></code></a>()</p></td>
 <td><p>MODIFIES .mdu file if certain vegetation-related lines are not present:</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.write_modified_mdu" title="dycove.sim.engines.DFM_hydro.DFMEngine.write_modified_mdu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_modified_mdu</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.DFM_hydro.DFMEngine.write_modified_mdu" title="dycove.sim.engines.DFM_hydro.DFMEngine.write_modified_mdu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_modified_mdu</span></code></a>()</p></td>
 <td><p>Write modified .mdu lines back to file</p></td>
 </tr>
 </tbody>
 </table>
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories">
-<span class="sig-name descname"><span class="pre">add_dll_directories</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dfm_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine.add_dll_directories"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">add_dll_directories</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine.add_dll_directories"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories" title="Link to this definition"></a></dt>
 <dd><p>Add DLL paths to env before calling BMI.</p>
 <p>Return list to retain handle and avoid accidental garbage collecting.</p>
 <p>Note that for versions of python 3.7 and earlier, you would need to set the env
 variables differently:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'PATH'</span><span class="p">]</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">dfm_path</span><span class="p">,</span> <span class="s1">'share'</span><span class="p">,</span> <span class="s1">'bin'</span><span class="p">)</span> <span class="o">+</span> <span class="s2">";"</span> <span class="o">+</span>
-                     <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">dfm_path</span><span class="p">,</span> <span class="s1">'dflowfm'</span><span class="p">,</span> <span class="s1">'bin'</span><span class="p">)</span> <span class="o">+</span> <span class="s2">";"</span> <span class="o">+</span> <span class="o">...</span> <span class="p">)</span>
-</pre></div>
-</div>
+<dl class="simple">
+<dt>os.environ[‘PATH’] = os.path.join(dfm_path, ‘share’, ‘bin’) + “;” +</dt><dd><p>os.path.join(dfm_path, ‘dflowfm’, ‘bin’) + “;” + … )</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -410,6 +402,13 @@ Required for now, only really used by DFM.</p>
 <dt class="sig sig-object py" id="dycove.sim.engines.DFM_hydro.DFMEngine.get_velocity_and_depth">
 <span class="sig-name descname"><span class="pre">get_velocity_and_depth</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine.get_velocity_and_depth"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine.get_velocity_and_depth" title="Link to this definition"></a></dt>
 <dd><p>Return velocity magnitude and depth arrays at cell-centers.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="dycove.sim.engines.DFM_hydro.DFMEngine.get_windows_paths">
+<span class="sig-name descname"><span class="pre">get_windows_paths</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/DFM_hydro.html#DFMEngine.get_windows_paths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.DFM_hydro.DFMEngine.get_windows_paths" title="Link to this definition"></a></dt>
+<dd><p>Find file paths for dflowfm and dimr dlls and call add_dll_directories() to add them to
+the windows path.</p>
 </dd></dl>
 
 <dl class="py method">

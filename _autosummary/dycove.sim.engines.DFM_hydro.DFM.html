@@ -103,8 +103,20 @@
 <dd><p>Hydrodynamic simulation wrapper for the Delft3D FM model.</p>
 <p>This class connects the generic <a class="reference internal" href="dycove.sim.base.HydroSimulationBase.html#dycove.sim.base.HydroSimulationBase" title="dycove.sim.base.HydroSimulationBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">HydroSimulationBase</span></code></a>
 to <code class="xref py py-class docutils literal notranslate"><span class="pre">DFMEngine</span></code>, providing a
-consistent Python interface for running D-Flow FM through its BMI and DIMR
-interfaces.</p>
+consistent Python interface for running DFM through its BMI and DIMR.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dfm_path</strong> (<em>Path</em><em> or </em><em>str</em>) – Path to the root Delft3D-FM installation directory. Might look like this:
+‘path/to/installation/Delft3D Flexible Mesh Suite HM (2021.03)/plugins/DeltaShell.Dimr/kernels/x64’
+or
+‘path/to/installation/Delft3D FM Suite 2026.02.x64/x64/lib’</p></li>
+<li><p><strong>config_path</strong> (<em>Path</em><em> or </em><em>str</em>) – Path to DIMR XML configuration file <code class="docutils literal notranslate"><span class="pre">dimr_config.xml</span></code></p></li>
+<li><p><strong>mdu_path</strong> (<em>Path</em><em> or </em><em>str</em>) – Path to DFM MDU file.</p></li>
+<li><p><strong>vegetation</strong> (<a class="reference internal" href="dycove.sim.vegetation.VegetationSpecies.html#dycove.sim.vegetation.VegetationSpecies" title="dycove.sim.vegetation.VegetationSpecies"><em>VegetationSpecies</em></a><em> or </em><a class="reference internal" href="dycove.sim.vegetation.MultipleVegetationSpecies.html#dycove.sim.vegetation.MultipleVegetationSpecies" title="dycove.sim.vegetation.MultipleVegetationSpecies"><em>MultipleVegetationSpecies</em></a><em>, </em><em>optional</em>) – Vegetation object.</p></li>
+</ul>
+</dd>
+</dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
 <li><p>All higher-level logic that can be abstracted from the engine classes is

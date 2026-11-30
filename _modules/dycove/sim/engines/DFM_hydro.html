@@ -92,6 +92,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.sim.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">HydroSimulationBase</span><span class="p">,</span> <span class="n">HydroEngineBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.utils.simulation_reporting</span><span class="w"> </span><span class="kn">import</span> <span class="n">Reporter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">H_LIM_VELOCITY</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dycove</span><span class="w"> </span><span class="kn">import</span> <span class="n">dfm_mdu_varnames</span> <span class="k">as</span> <span class="n">dvars</span>
 
 
 <span class="n">r</span> <span class="o">=</span> <span class="n">Reporter</span><span class="p">()</span>
@@ -118,8 +119,21 @@
 
 <span class="sd">    This class connects the generic :class:`~dycove.sim.base.HydroSimulationBase`</span>
 <span class="sd">    to :class:`~dycove.sim.base.engines.DFM_hydro.DFMEngine`, providing a</span>
-<span class="sd">    consistent Python interface for running D-Flow FM through its BMI and DIMR</span>
-<span class="sd">    interfaces.</span>
+<span class="sd">    consistent Python interface for running DFM through its BMI and DIMR.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    dfm_path : Path or str</span>
+<span class="sd">        Path to the root Delft3D-FM installation directory. Might look like this:</span>
+<span class="sd">        'path/to/installation/Delft3D Flexible Mesh Suite HM (2021.03)/plugins/DeltaShell.Dimr/kernels/x64'</span>
+<span class="sd">        or</span>
+<span class="sd">        'path/to/installation/Delft3D FM Suite 2026.02.x64/x64/lib'</span>
+<span class="sd">    config_path : Path or str</span>
+<span class="sd">        Path to DIMR XML configuration file ``dimr_config.xml``</span>
+<span class="sd">    mdu_path : Path or str</span>
+<span class="sd">        Path to DFM MDU file.</span>
+<span class="sd">    vegetation : VegetationSpecies or MultipleVegetationSpecies, optional</span>
+<span class="sd">        Vegetation object.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -133,9 +147,9 @@
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFM.html#dycove.sim.engines.DFM_hydro.DFM.__init__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dfm_path</span><span class="p">,</span> <span class="n">config_path</span><span class="p">,</span> <span class="n">mdu_path</span><span class="p">,</span> <span class="n">vegetation</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 
-        <span class="c1"># build DFM engine</span>
+        <span class="c1"># Build DFM engine</span>
         <span class="n">engine</span> <span class="o">=</span> <span class="n">DFMEngine</span><span class="p">(</span><span class="n">dfm_path</span><span class="p">,</span> <span class="n">config_path</span><span class="p">,</span> <span class="n">mdu_path</span><span class="p">,</span> <span class="n">vegetation</span><span class="p">)</span>
-        <span class="c1"># pass DFM engine to the base class</span>
+        <span class="c1"># Pass DFM engine to the base class</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span></div>
 </div>
 
@@ -155,18 +169,6 @@
 <span class="sd">    - Ensures that required input files are present and are consistent</span>
 <span class="sd">      with simulation settings.</span>
 
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    dfm_path : Path or str</span>
-<span class="sd">        Path to the root Delft3D-FM installation directory. Might look like this:</span>
-<span class="sd">        'C:/Program Files (x86)/Deltares/Delft3D Flexible Mesh Suite HM (2021.03)/plugins/DeltaShell.Dimr/kernels/x64'</span>
-<span class="sd">    config_path : Path or str</span>
-<span class="sd">        Path to DIMR configuration file ``dimr_config.xml``</span>
-<span class="sd">    mdu_path : Path or str</span>
-<span class="sd">        Path to DFM MDU file.</span>
-<span class="sd">    vegetation : VegetationSpecies or MultipleVegetationSpecies, optional</span>
-<span class="sd">        Vegetation object passed down from the base simulation.</span>
-
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
 <span class="sd">    - Vegetation files (.xyz) required by DFM vegetation module are auto-created</span>
@@ -179,24 +181,12 @@
 
 <div class="viewcode-block" id="DFMEngine.__init__">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.__init__">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dfm_path</span><span class="p">,</span> <span class="n">config_path</span><span class="p">,</span> <span class="n">mdu_path</span><span class="p">,</span> <span class="n">vegetation</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dfm_path</span><span class="p">,</span> <span class="n">config_path</span><span class="p">,</span> <span class="n">mdu_path</span><span class="p">,</span> <span class="n">vegetation</span><span class="p">):</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">dfm_path</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">configure_library_paths</span><span class="p">()</span>
-
-        <span class="c1"># ---- Verify libraries exist ----</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">dflowfm_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"D-Flow FM library not found: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dflowfm_path</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
-
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">dimr_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"DIMR library not found: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dimr_path</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dll_dirs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dflowfm_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dimr_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">configure_library_paths</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">BMIWrapper</span> <span class="o">=</span> <span class="n">_import_bmi</span><span class="p">()</span>
-
 
         <span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span>     <span class="o">=</span> <span class="n">mdu_path</span>  <span class="c1"># location of MDU file that contains model directions/inputs</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span>    <span class="o">=</span> <span class="n">mdu_path</span><span class="o">.</span><span class="n">parent</span>  <span class="c1"># model directory containing MDU and other model files</span>
@@ -214,23 +204,70 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">configure_library_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Configure DFM and DIMR library paths for the current OS."""</span>
         <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"nt"</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dll_dirs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">add_dll_directories</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dflowfm_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"dflowfm/bin/dflowfm.dll"</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dimr_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"dimr/bin/dimr_dll.dll"</span>
+            <span class="n">dll_dirs</span><span class="p">,</span> <span class="n">dflowfm_path</span><span class="p">,</span> <span class="n">dimr_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_windows_paths</span><span class="p">()</span>
         <span class="k">elif</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"posix"</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dll_dirs</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dflowfm_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"lib/libdflowfm.so"</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dimr_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"lib/libdimr.so"</span>
+            <span class="n">dll_dirs</span>     <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">dflowfm_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"lib/libdflowfm.so"</span>
+            <span class="n">dimr_path</span>    <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"lib/libdimr.so"</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">OSError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"Unsupported operating system for DYCOVE-DFM: </span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span></div>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">dll_dirs</span><span class="p">,</span> <span class="n">dflowfm_path</span><span class="p">,</span> <span class="n">dimr_path</span></div>
+
+
+
+<div class="viewcode-block" id="DFMEngine.get_windows_paths">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_windows_paths">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_windows_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Find file paths for dflowfm and dimr dlls and call add_dll_directories() to add them to </span>
+<span class="sd">        the windows path.</span>
+<span class="sd">        """</span>
+
+        <span class="c1"># NT note: at some point this needs to be made more robust. It is not clear to me the</span>
+        <span class="c1">#          extent to which these paths and file names (eg, 'dimr_dll.dll' vs 'dimr.dll') </span>
+        <span class="c1">#          can vary among installations.</span>
+        
+        <span class="c1"># DeltaShell path will have DLLs broken out into different folders</span>
+        <span class="n">deltashell_dirs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"dflowfm/bin"</span><span class="p">,</span> <span class="s2">"dimr/bin"</span><span class="p">,</span> <span class="s2">"share/bin"</span><span class="p">]</span>
+        <span class="n">deltashell_dirs_exist</span> <span class="o">=</span> <span class="nb">all</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">deltashell_dirs</span><span class="p">)</span>
+
+        <span class="c1"># If DLLs are together in a single folder (dll_path), they *should* have these names</span>
+        <span class="n">dll_file_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"dflowfm.dll"</span><span class="p">,</span> <span class="s2">"dimr.dll"</span><span class="p">]</span>
+        <span class="n">dll_files_exist_in_one_dir</span> <span class="o">=</span> <span class="nb">all</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">dll_file_names</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">deltashell_dirs_exist</span><span class="p">:</span>
+            <span class="n">dll_dirs</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">d</span> <span class="o">/</span> <span class="s2">"bin"</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"dflowfm"</span><span class="p">,</span> <span class="s2">"dimr"</span><span class="p">,</span> <span class="s2">"share"</span><span class="p">]]</span>
+            <span class="n">dflowfm_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"dflowfm/bin/dflowfm.dll"</span>
+            <span class="n">dimr_path</span>    <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"dimr/bin/dimr_dll.dll"</span>
+        
+        <span class="k">elif</span> <span class="n">dll_files_exist_in_one_dir</span><span class="p">:</span>
+            <span class="n">dll_dirs</span>     <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span><span class="p">]</span>
+            <span class="n">dflowfm_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"dflowfm.dll"</span>
+            <span class="n">dimr_path</span>    <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"dimr.dll"</span>
+
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"The DLL path or file names specified do not match what is expected. "</span>
+                   <span class="s2">"If the path is correct, this could be due to changes on the Deltares side: "</span>
+                   <span class="s2">"please open an issue on GitHub."</span><span class="p">)</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">dflowfm_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"D-Flow FM library not found: </span><span class="si">{</span><span class="n">dflowfm_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">dimr_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DIMR library not found: </span><span class="si">{</span><span class="n">dimr_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_dll_directories</span><span class="p">(</span><span class="n">dll_dirs</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">dll_dirs</span><span class="p">,</span> <span class="n">dflowfm_path</span><span class="p">,</span> <span class="n">dimr_path</span></div>
 
 
 
 <div class="viewcode-block" id="DFMEngine.add_dll_directories">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.add_dll_directories">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_dll_directories</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dfm_path</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_dll_directories</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">directory_list</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add DLL paths to env before calling BMI.</span>
 
@@ -239,18 +276,10 @@
 <span class="sd">        Note that for versions of python 3.7 and earlier, you would need to set the env</span>
 <span class="sd">        variables differently:</span>
 
-<span class="sd">        .. code-block:: python</span>
-
-<span class="sd">           os.environ['PATH'] = os.path.join(dfm_path, 'share', 'bin') + ";" +</span>
-<span class="sd">                                os.path.join(dfm_path, 'dflowfm', 'bin') + ";" + ... )</span>
+<span class="sd">        os.environ['PATH'] = os.path.join(dfm_path, 'share', 'bin') + ";" +</span>
+<span class="sd">                             os.path.join(dfm_path, 'dflowfm', 'bin') + ";" + ... )</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"dflowfm/bin"</span><span class="p">)),</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"dimr/bin"</span><span class="p">)),</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"share/bin"</span><span class="p">)),</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"dwaves/bin"</span><span class="p">)),</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"esmf/scripts"</span><span class="p">)),</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"swan/scripts"</span><span class="p">)),</span>
-                <span class="p">]</span></div>
+        <span class="k">return</span> <span class="p">[</span><span class="n">os</span><span class="o">.</span><span class="n">add_dll_directory</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">directory_list</span><span class="p">]</span></div>
 
 
 
@@ -420,7 +449,7 @@
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_refdate">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_refdate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="c1"># This input has a line in the MDU file, but most other models probably don't care what the date is and we can just hardcode the date</span>
-        <span class="n">refdatestr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="s2">"RefDate"</span><span class="p">]</span>
+        <span class="n">refdatestr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">REFDATE</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">datetime</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[:</span><span class="mi">4</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">6</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[</span><span class="mi">6</span><span class="p">:]))</span></div>
 
 
@@ -478,8 +507,8 @@
 <span class="sd">        the time specified in the MDU needs to be arbitrarily large enough so that we never</span>
 <span class="sd">        run into the issue of the model stopping prematurely.</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">simstate</span><span class="o">.</span><span class="n">hydro_sim_days</span><span class="o">*</span><span class="mi">86400</span> <span class="o">&gt;</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="s2">"TStop"</span><span class="p">]):</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Model simulation time specified in MDU file (TStop = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="s1">'TStop'</span><span class="p">]</span><span class="si">}</span><span class="s2">) not long enough based on "</span>
+        <span class="k">if</span> <span class="n">simstate</span><span class="o">.</span><span class="n">hydro_sim_days</span><span class="o">*</span><span class="mi">86400</span> <span class="o">&gt;</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">TSTOP</span><span class="p">]):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Model simulation time specified in MDU file (TStop = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">TSTOP</span><span class="p">]</span><span class="si">}</span><span class="s2">) not long enough based on "</span>
                    <span class="s2">"the inputs provided for sim_years, n_ets, and veg_interval, which give simulation length of "</span>
                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">simstate</span><span class="o">.</span><span class="n">hydro_sim_days</span><span class="o">*</span><span class="mi">86400</span><span class="si">}</span><span class="s2">. Please provide an arbitrarily larger number for TStop in MDU file."</span><span class="p">)</span>
             <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
@@ -589,20 +618,20 @@
 
             <span class="c1"># Get name of model/file based on name of "new" .ext file</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">replacement</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="s2">"ExtForceFileNew"</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"_bnd"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+                <span class="n">replacement</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">EXTFORCEFILENEW</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"_bnd"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
             <span class="k">except</span><span class="p">:</span>
                 <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Either the 'ExtForceFileNew' file name in the .mdu file does not end in the expected "</span>
                        <span class="s2">"'_bnd.ext', or there is no 'ExtForceFileNew' file defined in the .mdu file. If it was "</span>
                        <span class="s2">"purposeful that no boundaries were specified for this model, then this method must be "</span>
-                       <span class="s2">"updated: please get in touch with us or create an Issue on GitHub."</span><span class="p">)</span>
+                       <span class="s2">"updated: please get in touch with the DYCOVE team or create an Issue on GitHub."</span><span class="p">)</span>
                 <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                 <span class="k">raise</span> <span class="ne">NameError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="s2">"ExtForceFile"</span><span class="p">]</span> <span class="o">=</span> <span class="n">replacement</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">EXTFORCEFILE</span><span class="p">]</span> <span class="o">=</span> <span class="n">replacement</span>
 
             <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_lines</span><span class="p">):</span>
                 <span class="c1"># Replace blank space with name of required .ext file</span>
-                <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"ExtForceFile "</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">dvars</span><span class="o">.</span><span class="n">EXTFORCEFILE</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">dvars</span><span class="o">.</span><span class="n">EXTFORCEFILENEW</span><span class="p">):</span>
                     <span class="n">slist</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"=|#"</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
                     <span class="n">n_spaces</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">slist</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">mdu_lines</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">slist</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">= </span><span class="si">{</span><span class="n">replacement</span><span class="si">}{</span><span class="s1">' '</span><span class="o">*</span><span class="nb">max</span><span class="p">(</span><span class="n">n_spaces</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">replacement</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">#</span><span class="si">{</span><span class="n">slist</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
@@ -652,7 +681,7 @@
 <span class="w">        </span><span class="sd">""" Create .ext file in the model directory if it doesn't exist """</span>
         <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># for Pylance...</span>
 
-        <span class="n">ext_force_file</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="s2">"ExtForceFile"</span><span class="p">]</span>
+        <span class="n">ext_force_file</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">EXTFORCEFILE</span><span class="p">]</span>
         <span class="n">content</span> <span class="o">=</span> <span class="s2">"""QUANTITY=stemdensity</span>
 <span class="s2">FILENAME=stemdensity.xyz</span>
 <span class="s2">FILETYPE=7</span>

@@ -36,6 +36,7 @@
       ~DFMEngine.get_refdate
       ~DFMEngine.get_vegetation
       ~DFMEngine.get_velocity_and_depth
+      ~DFMEngine.get_windows_paths
       ~DFMEngine.initialize
       ~DFMEngine.is_parallel
       ~DFMEngine.load_partition_mapping
