@@ -382,20 +382,7 @@ class VegetationSpecies(SharedVegMethods):
 
         return mort_frac
 
-
-    # # TODO: Re-implement this, removed once the multi-species capability was added
-    # # The likelihood of this being called is fairly low
-    # def clean_out_old_fractions(self):
-    #     # If all fractions within a given cohort are zero, remove it from the list
-    #     cohorts_to_remove = []
-    #     for i, c in enumerate(self.cohorts):
-    #         if np.sum(c.fraction) < 0.001:
-    #             cohorts_to_remove.append(i)
-    #             r.report("Removed a cohort that has disappeared.")
-    #     if cohorts_to_remove:
-    #         self.remove_old_cohorts(cohorts_to_remove)
-
-      
+    
     def stemheight_growth(self, ets):
         """ Computes stem height based on growth functions in VegAttributes. """
         # During first growth ets, height starts at previous winter value, so no need to loop

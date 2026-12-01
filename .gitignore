@@ -133,7 +133,7 @@ _plot/
 *.msh
 *.tsh
 *.log
-*.csv
+### *.csv  # need to keep input files for ANUGA example, not sure why I originally chose to ignore this
 *.nc
 *.sww
 

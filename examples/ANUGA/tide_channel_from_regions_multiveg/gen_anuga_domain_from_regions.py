@@ -224,9 +224,9 @@ class RectangSlopeDomainGenerator:
             np.maximum(self.dune_z - back_slope * (x - x_dune), self.lago_bot_z),  # sloping down toward lagoon
         )
 
-        # define channel depression (Gaussian in y)
+        # define channel depression
         centerline_y = self.dims[1] / 2.
-        chan_halfwidth = self.chan_frac*self.dims[1] / 2.
+        chan_halfwidth = self.chan_frac * self.dims[1] / 2.
         channel = np.abs(y - centerline_y) <= chan_halfwidth  # boolean mask
 
         # lower to channel bottom only where terrain is above z_channel
