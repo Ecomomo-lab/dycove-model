@@ -117,7 +117,7 @@
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_cohort_file_index</span></code>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.outputs.OutputManager.reconcile_vegetation_output" title="dycove.sim.outputs.OutputManager.reconcile_vegetation_output"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reconcile_vegetation_output</span></code></a>(simstate)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.outputs.OutputManager.reconcile_vegetation_output" title="dycove.sim.outputs.OutputManager.reconcile_vegetation_output"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reconcile_vegetation_output</span></code></a>()</p></td>
 <td><p>Merge vegetation outputs across MPI subdomains into single files.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_cohort_index</span></code>()</p></td>
@@ -159,7 +159,7 @@
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.outputs.OutputManager.reconcile_vegetation_output">
-<span class="sig-name descname"><span class="pre">reconcile_vegetation_output</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simstate</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/outputs.html#OutputManager.reconcile_vegetation_output"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.outputs.OutputManager.reconcile_vegetation_output" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">reconcile_vegetation_output</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/outputs.html#OutputManager.reconcile_vegetation_output"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.outputs.OutputManager.reconcile_vegetation_output" title="Link to this definition"></a></dt>
 <dd><p>Merge vegetation outputs across MPI subdomains into single files.</p>
 <p>We want one output file per cohort, per ecological timestep.</p>
 <p>This executes on main processor only and can take a while for giant domains.</p>

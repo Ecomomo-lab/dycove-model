@@ -130,7 +130,9 @@
         <span class="k">elif</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"ERROR"</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Unrecognized log level/type '</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">'; logging as WARNING: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
 
 
 <div class="viewcode-block" id="Reporter.print_model_time_info">

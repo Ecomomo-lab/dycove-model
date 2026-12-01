@@ -84,7 +84,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">traceback</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.sim.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">HydroSimulationBase</span><span class="p">,</span> <span class="n">HydroEngineBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.sim.engines.ANUGA_baptist</span><span class="w"> </span><span class="kn">import</span> <span class="n">Baptist_operator</span>
@@ -93,18 +93,6 @@
 
 
 <span class="n">r</span> <span class="o">=</span> <span class="n">Reporter</span><span class="p">()</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_import_anuga</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">""" Lazy loading of ANUGA parallel methods to avoid import errors when ANUGA will not be tested/used. """</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">anuga</span><span class="w"> </span><span class="kn">import</span> <span class="n">myid</span><span class="p">,</span> <span class="n">numprocs</span><span class="p">,</span> <span class="n">finalize</span><span class="p">,</span> <span class="n">barrier</span>
-        <span class="k">return</span> <span class="n">myid</span><span class="p">,</span> <span class="n">numprocs</span><span class="p">,</span> <span class="n">finalize</span><span class="p">,</span> <span class="n">barrier</span>
-    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"The `anuga` package is not installed. "</span>
-               <span class="s2">"Refer to the documentation for installation instructions."</span><span class="p">)</span>
-        <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-
 
 <div class="viewcode-block" id="ANUGA">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.ANUGA.html#dycove.sim.engines.ANUGA_hydro.ANUGA">[docs]</a>
@@ -173,8 +161,8 @@
 <div class="viewcode-block" id="AnugaEngine.__init__">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.__init__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">anuga_domain</span><span class="p">,</span> <span class="n">vegetation</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-        <span class="c1"># Lazy anuga loading</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">myid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">finalize</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span> <span class="o">=</span> <span class="n">_import_anuga</span><span class="p">()</span>
+
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>  <span class="c1"># sets MPI attributes</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">domain</span> <span class="o">=</span> <span class="n">anuga_domain</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">get_datadir</span><span class="p">()</span>
@@ -221,7 +209,7 @@
                                     <span class="n">outputstep</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">save_interval</span><span class="p">,</span>
                                     <span class="n">duration</span><span class="o">=</span><span class="n">seconds</span><span class="p">,</span>
                                     <span class="n">skip_initial_step</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">skip_step</span><span class="p">):</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">myid</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">timestepping_statistics</span><span class="p">())</span>    
             <span class="c1"># Skip initial yieldstep for all future loops, to avoid rerunning yieldsteps at "restart"</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">skip_step</span> <span class="o">=</span> <span class="kc">True</span>
@@ -235,9 +223,9 @@
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.cleanup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">():</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">sww_merge</span><span class="p">(</span><span class="n">delete_old</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">finalize</span><span class="p">()</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">sww_merge</span><span class="p">(</span><span class="n">delete_old</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
+            <span class="c1">#self.finalize()  # don't think we need this explicitly</span>
 
 
 <div class="viewcode-block" id="AnugaEngine.get_refdate">
@@ -304,35 +292,44 @@
 <div class="viewcode-block" id="AnugaEngine.check_simulation_inputs">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.check_simulation_inputs">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">check_simulation_inputs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simstate</span><span class="p">):</span>
-        <span class="c1"># Nothing implemented yet</span>
+        <span class="c1"># Nothing implemented/needed yet</span>
         <span class="k">pass</span></div>
 
 
 
     <span class="c1"># --------------------------------------------------------</span>
-    <span class="c1"># Parallel methods</span>
+    <span class="c1"># merge_parallel_veg</span>
     <span class="c1"># --------------------------------------------------------</span>
-    
-<div class="viewcode-block" id="AnugaEngine.get_rank">
-<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_rank">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_rank</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">myid</span></div>
-
-    
-    
-<div class="viewcode-block" id="AnugaEngine.is_parallel">
-<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.is_parallel">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_parallel</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">True</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">False</span></div>
-
-
 
 <div class="viewcode-block" id="AnugaEngine.merge_parallel_veg">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">OutputManager</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Merge rank-local DYCOVE vegetation files into a global file.</span>
 
-        <span class="n">outputdir</span> <span class="o">=</span> <span class="n">OutputManager</span><span class="o">.</span><span class="n">veg_dir</span>
-        <span class="n">file_index</span> <span class="o">=</span> <span class="n">OutputManager</span><span class="o">.</span><span class="n">file_index</span>
+<span class="sd">        Uses ANUGA's internal global-local mapping dictionaries to mimic</span>
+<span class="sd">        the merge process.</span>
+<span class="sd">        """</span>
+        
+        <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">run_vegetation_file_merge</span><span class="p">(</span><span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Parallel vegetation file merge failed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+
+        <span class="n">error</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">bcast</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">error</span><span class="p">)</span></div>
+
+
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_vegetation_file_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
 
         <span class="n">sww_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span>
         <span class="n">base_name</span> <span class="o">=</span> <span class="n">sww_name</span><span class="p">[:</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>  <span class="c1"># works because my_id == 0 for call to this method</span>
@@ -351,46 +348,45 @@
         <span class="n">f_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">tri_full_flag</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">)]</span>
         <span class="n">f_gids</span> <span class="o">=</span> <span class="p">[</span><span class="n">tri_l2g</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="n">f_ids</span><span class="p">[</span><span class="n">p</span><span class="p">]]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">)]</span>
 
+        <span class="n">proc_files_all</span> <span class="o">=</span> <span class="p">[]</span>
+
         <span class="k">for</span> <span class="n">year</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">ets</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">[</span><span class="n">year</span><span class="p">]:</span>
                 <span class="k">for</span> <span class="n">fname</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">[</span><span class="n">year</span><span class="p">][</span><span class="n">ets</span><span class="p">]:</span>
 
                     <span class="n">local_data</span> <span class="o">=</span> <span class="p">[]</span>
-                    <span class="n">c_merged_attrs</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="n">merged_attrs</span> <span class="o">=</span> <span class="kc">None</span>
 
                     <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">):</span>
-                        <span class="n">c_file_sub</span> <span class="o">=</span> <span class="n">outputdir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.nc"</span>
+                        <span class="n">proc_file</span> <span class="o">=</span> <span class="n">outputdir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.nc"</span>
 
-                        <span class="k">if</span> <span class="ow">not</span> <span class="n">c_file_sub</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="n">proc_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
                             <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"No individual processor (proc) output files found with name "</span>
                                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.nc', but filename was found in the output "</span>
                                    <span class="s2">"index file."</span><span class="p">)</span>
                             <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                             <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
-                        <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">c_file_sub</span><span class="p">)</span> <span class="k">as</span> <span class="n">c_sub</span><span class="p">:</span>
+                        <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">proc_file</span><span class="p">)</span> <span class="k">as</span> <span class="n">c_sub</span><span class="p">:</span>
                             <span class="k">if</span> <span class="n">p</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                                <span class="n">c_merged_attrs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">c_sub</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
+                                <span class="n">merged_attrs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">c_sub</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
 
                             <span class="n">local_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                                 <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">c_sub</span><span class="o">.</span><span class="n">data_vars</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
                             <span class="p">)</span>
 
-                        <span class="n">c_file_sub</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
+                        <span class="n">proc_files_all</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">proc_file</span><span class="p">)</span> 
 
-                    <span class="n">c_merged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">merge_local_to_global</span><span class="p">(</span><span class="n">local_data</span><span class="o">=</span><span class="n">local_data</span><span class="p">,</span>
-                                                        <span class="n">f_gids</span><span class="o">=</span><span class="n">f_gids</span><span class="p">,</span>
-                                                        <span class="n">f_ids</span><span class="o">=</span><span class="n">f_ids</span><span class="p">,</span>
-                                                        <span class="n">n_global</span><span class="o">=</span><span class="n">n_global</span><span class="p">,</span>
-                                                        <span class="p">)</span>
+                    <span class="n">merged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">merge_local_to_global</span><span class="p">(</span>
+                        <span class="n">local_data</span><span class="o">=</span><span class="n">local_data</span><span class="p">,</span> 
+                        <span class="n">f_gids</span><span class="o">=</span><span class="n">f_gids</span><span class="p">,</span> 
+                        <span class="n">f_ids</span><span class="o">=</span><span class="n">f_ids</span><span class="p">,</span> 
+                        <span class="n">n_global</span><span class="o">=</span><span class="n">n_global</span>
+                    <span class="p">)</span>
 
-                    <span class="n">OutputManager</span><span class="o">.</span><span class="n">save_netcdf</span><span class="p">(</span>
-                        <span class="n">outputdir</span><span class="p">,</span>
-                        <span class="n">fname</span><span class="p">,</span>
-                        <span class="n">c_merged</span><span class="p">,</span>
-                        <span class="n">saved_attrs</span><span class="o">=</span><span class="n">c_merged_attrs</span>
-                        <span class="p">)</span></div>
+                    <span class="n">save_as_netcdf</span><span class="p">(</span><span class="n">outputdir</span><span class="p">,</span> <span class="n">fname</span><span class="p">,</span> <span class="n">merged</span><span class="p">,</span> <span class="n">saved_attrs</span><span class="o">=</span><span class="n">merged_attrs</span><span class="p">)</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_files</span><span class="p">(</span><span class="n">proc_files_all</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="AnugaEngine.merge_local_to_global">
@@ -415,6 +411,19 @@
                 <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="n">f_gids</span><span class="p">[</span><span class="n">p</span><span class="p">]]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">f_ids</span><span class="p">[</span><span class="n">p</span><span class="p">]]</span>
 
         <span class="k">return</span> <span class="n">merged</span></div>
+
+
+
+<div class="viewcode-block" id="AnugaEngine.remove_proc_files">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.remove_proc_files">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_proc_files</span><span class="p">(</span><span class="n">proc_files</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Remove/unlink parallel files after merging is complete. """</span>
+        <span class="k">for</span> <span class="n">proc_file</span> <span class="ow">in</span> <span class="n">proc_files</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">proc_file</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not remove </span><span class="si">{</span><span class="n">proc_file</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

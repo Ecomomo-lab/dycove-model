@@ -18,7 +18,7 @@
       ~AnugaEngine.cleanup
       ~AnugaEngine.get_cell_count
       ~AnugaEngine.get_elevation
-      ~AnugaEngine.get_rank
+      ~AnugaEngine.get_morfac
       ~AnugaEngine.get_refdate
       ~AnugaEngine.get_vegetation
       ~AnugaEngine.get_velocity_and_depth
@@ -26,7 +26,8 @@
       ~AnugaEngine.is_parallel
       ~AnugaEngine.merge_local_to_global
       ~AnugaEngine.merge_parallel_veg
-      ~AnugaEngine.prepare_output_reconciliation
+      ~AnugaEngine.remove_proc_files
+      ~AnugaEngine.run_vegetation_file_merge
       ~AnugaEngine.set_vegetation
       ~AnugaEngine.step
    

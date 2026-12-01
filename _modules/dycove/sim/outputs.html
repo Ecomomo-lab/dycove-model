@@ -122,7 +122,7 @@
         <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">cohorts</span><span class="p">:</span>
 
             <span class="n">fname_base</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"cohort</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">cohort_id</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">n_ets</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">"</span>
-            <span class="n">fname</span> <span class="o">=</span> <span class="p">(</span><span class="n">fname_base</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"_proc</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_rank</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span> 
+            <span class="n">fname</span> <span class="o">=</span> <span class="p">(</span><span class="n">fname_base</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"_proc</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">rank</span><span class="si">}</span><span class="s2">"</span> 
                      <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">()</span> 
                      <span class="k">else</span> <span class="n">fname_base</span>
                      <span class="p">)</span>
@@ -214,7 +214,7 @@
 
 <div class="viewcode-block" id="OutputManager.reconcile_vegetation_output">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.outputs.OutputManager.html#dycove.sim.outputs.OutputManager.reconcile_vegetation_output">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">reconcile_vegetation_output</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simstate</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reconcile_vegetation_output</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" </span>
 <span class="sd">        Merge vegetation outputs across MPI subdomains into single files.</span>
 
@@ -228,11 +228,12 @@
 <span class="sd">        and directory access).</span>
 <span class="sd">        """</span>
         
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">()</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_rank</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">file_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_cohort_file_index</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>  <span class="c1"># requires self object as argument</span></div>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">():</span>
+            <span class="n">file_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_cohort_file_index</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="c1"># Actual merging will only occur on rank 0, but other ranks execute this for error handling </span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_dir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">save_netcdf</span><span class="p">)</span></div>
 
-                             
+
 
     <span class="k">def</span><span class="w"> </span><span class="nf">load_cohort_file_index</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="c1"># Load as separate method for testing purposes</span>

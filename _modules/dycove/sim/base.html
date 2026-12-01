@@ -81,6 +81,7 @@
 <span class="c1">###############################################################</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.sim.coupler</span><span class="w"> </span><span class="kn">import</span> <span class="n">VegetationCoupler</span>
@@ -192,7 +193,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">simstate</span> <span class="o">=</span> <span class="n">SimulationTimeState</span><span class="p">(</span><span class="n">eco_year</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">ets</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">sim_time</span><span class="o">=</span><span class="n">sim_time</span><span class="p">,</span> <span class="n">sim_time_unit</span><span class="o">=</span><span class="n">sim_time_unit</span><span class="p">,</span>
                                             <span class="n">n_ets</span><span class="o">=</span><span class="n">n_ets</span><span class="p">,</span> <span class="n">veg_interval</span><span class="o">=</span><span class="n">veg_interval</span><span class="p">,</span> <span class="n">hydro_interval</span><span class="o">=</span><span class="n">hydro_interval</span><span class="p">,</span>
                                             <span class="n">veg_active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">,</span>
-                                            <span class="n">morfac</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">morph_vars</span><span class="p">[</span><span class="s2">"MorFac"</span><span class="p">])</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">morphology</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                                            <span class="n">morfac</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_morfac</span><span class="p">(),</span>  <span class="c1"># None if N/A</span>
                                             <span class="n">ecofac</span><span class="o">=</span><span class="n">ecofac</span><span class="p">,</span>
                                             <span class="n">refdate</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_refdate</span><span class="p">()</span>
                                             <span class="p">)</span>
@@ -210,7 +211,9 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">run_simulation_without_vegetation</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">save_simulation_metadata</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">run_simulation_with_vegetation</span><span class="p">()</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">run_simulation_with_vegetation</span><span class="p">()</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">finalize_simulation</span><span class="p">()</span></div>
 
 
 
@@ -229,7 +232,6 @@
         <span class="k">for</span> <span class="n">hts</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">n_hydro_steps</span><span class="p">):</span>
             <span class="n">r</span><span class="o">.</span><span class="n">print_runtime_updates</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="n">hts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">hydro_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">veg_interval</span><span class="p">)</span>  <span class="c1"># run a big step</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">finalize_simulation</span><span class="p">()</span>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">run_simulation_with_vegetation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -238,7 +240,6 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">eco_hydro_loop</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">n_hydro_substeps</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">hydro_interval</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">veg_coupler</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hydrostats</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">save_vegetation_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="n">vts</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">finalize_simulation</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="HydroSimulationBase.eco_hydro_loop">
@@ -278,9 +279,9 @@
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">finalize_simulation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
         <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="s2">"Merging outputs, cleaning up, and finalizing simulation..."</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">prepare_output_reconciliation</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">reconcile_vegetation_output</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">reconcile_vegetation_output</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
         <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="s2">"Simulation complete!"</span><span class="p">)</span></div>
 
@@ -292,9 +293,55 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Abstract interface for hydrodynamic engines.</span>
 <span class="sd">    </span>
-<span class="sd">    All hydrodynamic models must implement this interface to be compatible with the base </span>
-<span class="sd">    hydrodynamic simulation class.</span>
+<span class="sd">    All hydrodynamic models must implement these abstract methods to be compatible with the </span>
+<span class="sd">    base hydrodynamic simulation class.</span>
+
+<span class="sd">    We have also added a constructor to abstract the MPI configuration here instead of</span>
+<span class="sd">    separately in each engine class.</span>
 <span class="sd">    """</span>
+
+<div class="viewcode-block" id="HydroEngineBase.__init__">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Configure MPI state for serial or parallel model execution. """</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">]</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">mpi4py</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPI</span>
+
+        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">comm</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">None</span>
+            <span class="k">return</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">comm</span> <span class="o">=</span> <span class="n">MPI</span><span class="o">.</span><span class="n">COMM_WORLD</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">rank</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">Barrier</span></div>
+
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_parallel</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span> <span class="o">&gt;</span> <span class="mi">1</span>
+
+
+<div class="viewcode-block" id="HydroEngineBase.get_morfac">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.get_morfac">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_morfac</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the simulation MORFAC value. If specific engine class has no get_morfac() method, </span>
+<span class="sd">        it inherits this method and returns None.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+    <span class="c1"># --------------------------------------------------------</span>
+    <span class="c1"># Abstract methods</span>
+    <span class="c1"># --------------------------------------------------------    </span>
 
 <div class="viewcode-block" id="HydroEngineBase.initialize">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.initialize">[docs]</a>
@@ -316,12 +363,9 @@
         <span class="k">pass</span></div>
 
 
-<div class="viewcode-block" id="HydroEngineBase.prepare_output_reconciliation">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.prepare_output_reconciliation">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">prepare_output_reconciliation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Prepare engine-specific outputs before global output reconciliation."""</span>
-        <span class="k">pass</span></div>
-
+    <span class="c1"># def prepare_output_reconciliation(self):</span>
+    <span class="c1">#     """Prepare engine-specific outputs before global output reconciliation."""</span>
+    <span class="c1">#     pass</span>
 
 <div class="viewcode-block" id="HydroEngineBase.cleanup">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.cleanup">[docs]</a>
@@ -331,13 +375,12 @@
         <span class="k">pass</span></div>
 
 
-<div class="viewcode-block" id="HydroEngineBase.get_rank">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.get_rank">[docs]</a>
-    <span class="nd">@abstractmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_rank</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">""" Get current parallel processor/rank. """</span>
-        <span class="k">pass</span></div>
-
+    <span class="c1"># @abstractmethod</span>
+    <span class="c1"># def get_rank(self):</span>
+    <span class="c1">#     """ Get current parallel processor/rank. """</span>
+    <span class="c1">#     pass</span>
+    <span class="c1"># NT: leaving this here for now in case future models require another refactoring</span>
+    <span class="c1">#     or different parallelization method</span>
 
 <div class="viewcode-block" id="HydroEngineBase.get_refdate">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.get_refdate">[docs]</a>
@@ -400,19 +443,15 @@
         <span class="k">pass</span></div>
 
 
-<div class="viewcode-block" id="HydroEngineBase.is_parallel">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.is_parallel">[docs]</a>
-    <span class="nd">@abstractmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_parallel</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">""" Return True if model is running in parallel based on number of active processors. """</span>
-        <span class="k">pass</span></div>
-
-
 <div class="viewcode-block" id="HydroEngineBase.merge_parallel_veg">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.merge_parallel_veg">[docs]</a>
     <span class="nd">@abstractmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">OutputManager</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">""" Merge vegetation output files across MPI subdomains into single files. """</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" </span>
+<span class="sd">        Merge vegetation output files across MPI subdomains into single files. </span>
+<span class="sd">        </span>
+<span class="sd">        Arguments come from OutputManager in outputs.py.</span>
+<span class="sd">        """</span>
         <span class="k">pass</span></div>
 </div>
 

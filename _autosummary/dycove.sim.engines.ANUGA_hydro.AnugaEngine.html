@@ -129,13 +129,14 @@ after simulation; see
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">anuga_domain</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vegetation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/ANUGA_hydro.html#AnugaEngine.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.__init__" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dd><p>Configure MPI state for serial or parallel model execution.</p>
+</dd></dl>
 
 <p class="rubric">Methods</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.__init__" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(anuga_domain[, vegetation])</p></td>
-<td><p></p></td>
+<td><p>Configure MPI state for serial or parallel model execution.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.check_simulation_inputs" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.check_simulation_inputs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_simulation_inputs</span></code></a>(simstate)</p></td>
 <td><p>Perform checks on simulation time inputs.</p></td>
@@ -149,8 +150,8 @@ after simulation; see
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_elevation" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_elevation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_elevation</span></code></a>()</p></td>
 <td><p>Return array of bed elevations at cell-centers.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_rank" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_rank"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_rank</span></code></a>()</p></td>
-<td><p>Get current parallel processor/rank.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_morfac" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_morfac"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_morfac</span></code></a>()</p></td>
+<td><p>Return the simulation MORFAC value.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_refdate" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_refdate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_refdate</span></code></a>()</p></td>
 <td><p>Get model reference date as a datetime object.</p></td>
@@ -164,22 +165,25 @@ after simulation; see
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.initialize" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.initialize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">initialize</span></code></a>()</p></td>
 <td><p>Prepare engine to run (allocate memory, read/check inputs, print start, etc.)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.is_parallel" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.is_parallel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_parallel</span></code></a>()</p></td>
-<td><p>Return True if model is running in parallel based on number of active processors.</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_parallel</span></code>()</p></td>
+<td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_local_to_global" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_local_to_global"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_local_to_global</span></code></a>(local_data, f_gids, ...)</p></td>
 <td><p>Merge per-processor local arrays into global arrays using local-to-global index mappings.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_veg</span></code></a>(OutputManager)</p></td>
-<td><p>Merge vegetation output files across MPI subdomains into single files.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_parallel_veg</span></code></a>(outputdir, file_index, ...)</p></td>
+<td><p>Merge rank-local DYCOVE vegetation files into a global file.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.prepare_output_reconciliation" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.prepare_output_reconciliation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prepare_output_reconciliation</span></code></a>()</p></td>
-<td><p>Prepare engine-specific outputs before global output reconciliation.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.remove_proc_files" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.remove_proc_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_proc_files</span></code></a>(proc_files)</p></td>
+<td><p>Remove/unlink parallel files after merging is complete.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.set_vegetation" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.set_vegetation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_vegetation</span></code></a>(stemdensity, stemdiameter, ...)</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_vegetation_file_merge</span></code>(outputdir, ...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.set_vegetation" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.set_vegetation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_vegetation</span></code></a>(stemdensity, stemdiameter, ...)</p></td>
 <td><p>Push vegetation arrays back into the numerical model.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.step" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">step</span></code></a>(seconds)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.step" title="dycove.sim.engines.ANUGA_hydro.AnugaEngine.step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">step</span></code></a>(seconds)</p></td>
 <td><p>Advance the hydrodynamic model forward by a given number of seconds.</p></td>
 </tr>
 </tbody>
@@ -209,9 +213,10 @@ after simulation; see
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_rank">
-<span class="sig-name descname"><span class="pre">get_rank</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/ANUGA_hydro.html#AnugaEngine.get_rank"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_rank" title="Link to this definition"></a></dt>
-<dd><p>Get current parallel processor/rank.</p>
+<dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_morfac">
+<span class="sig-name descname"><span class="pre">get_morfac</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_morfac" title="Link to this definition"></a></dt>
+<dd><p>Return the simulation MORFAC value. If specific engine class has no get_morfac() method,
+it inherits this method and returns None.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -240,12 +245,6 @@ Required for now, only really used by DFM.</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.is_parallel">
-<span class="sig-name descname"><span class="pre">is_parallel</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/ANUGA_hydro.html#AnugaEngine.is_parallel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.is_parallel" title="Link to this definition"></a></dt>
-<dd><p>Return True if model is running in parallel based on number of active processors.</p>
-</dd></dl>
-
-<dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_local_to_global">
 <span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">merge_local_to_global</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">local_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_gids</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_ids</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_global</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/dycove/sim/engines/ANUGA_hydro.html#AnugaEngine.merge_local_to_global"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_local_to_global" title="Link to this definition"></a></dt>
 <dd><p>Merge per-processor local arrays into global arrays using
@@ -254,14 +253,16 @@ local-to-global index mappings.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg">
-<span class="sig-name descname"><span class="pre">merge_parallel_veg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">OutputManager</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/ANUGA_hydro.html#AnugaEngine.merge_parallel_veg"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg" title="Link to this definition"></a></dt>
-<dd><p>Merge vegetation output files across MPI subdomains into single files.</p>
+<span class="sig-name descname"><span class="pre">merge_parallel_veg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">outputdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_as_netcdf</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/ANUGA_hydro.html#AnugaEngine.merge_parallel_veg"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg" title="Link to this definition"></a></dt>
+<dd><p>Merge rank-local DYCOVE vegetation files into a global file.</p>
+<p>Uses ANUGA’s internal global-local mapping dictionaries to mimic
+the merge process.</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.prepare_output_reconciliation">
-<span class="sig-name descname"><span class="pre">prepare_output_reconciliation</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.prepare_output_reconciliation" title="Link to this definition"></a></dt>
-<dd><p>Prepare engine-specific outputs before global output reconciliation.</p>
+<dt class="sig sig-object py" id="dycove.sim.engines.ANUGA_hydro.AnugaEngine.remove_proc_files">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">remove_proc_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">proc_files</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/engines/ANUGA_hydro.html#AnugaEngine.remove_proc_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.engines.ANUGA_hydro.AnugaEngine.remove_proc_files" title="Link to this definition"></a></dt>
+<dd><p>Remove/unlink parallel files after merging is complete.</p>
 </dd></dl>
 
 <dl class="py method">

@@ -18,14 +18,13 @@
       ~HydroEngineBase.cleanup
       ~HydroEngineBase.get_cell_count
       ~HydroEngineBase.get_elevation
-      ~HydroEngineBase.get_rank
+      ~HydroEngineBase.get_morfac
       ~HydroEngineBase.get_refdate
       ~HydroEngineBase.get_vegetation
       ~HydroEngineBase.get_velocity_and_depth
       ~HydroEngineBase.initialize
       ~HydroEngineBase.is_parallel
       ~HydroEngineBase.merge_parallel_veg
-      ~HydroEngineBase.prepare_output_reconciliation
       ~HydroEngineBase.set_vegetation
       ~HydroEngineBase.step
    
