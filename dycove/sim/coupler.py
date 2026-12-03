@@ -23,19 +23,24 @@ class VegetationCoupler:
         self.veg = engine.veg
 
 
-    def update(self, simstate, hydro):
+    def update_vegetation_fractions(self, simstate, hydro):
         """
-        Advance vegetation by one eco timestep.
-
-        These are all the steps that need to be performed within one ecological 
-        time step.
+        Compute vegetation growth, colonization, and mortality.
         """
-        self.lifestage_update(simstate)
         self.apply_growth(simstate)
         self.do_colonization(simstate, hydro)
         self.compute_mortality(hydro)
+
+
+    def update_vegetation_simulation(self, simstate):
+        """
+        Advance vegetation by one eco timestep, convert vegetation to format expected 
+        by the model, and push vegetation to the model. 
+        """
+        self.lifestage_update(simstate)
         self.compute_veg_model_quantities()
         self.push_veg_to_hydro()
+        
 
 
     def lifestage_update(self, simstate):
@@ -91,13 +96,13 @@ class VegetationCoupler:
         if self.veg.stemdensity is None:
             return
 
-        # get vegetation variable arrays directly from hydro model
+        # Get vegetation variable arrays directly from hydro model
         stemdensity, stemdiameter, stemheight = self.engine.get_vegetation()
         
-        # replace the "active" part of the vegetation arrays with values from vegetation module (required for DFM, not ANUGA)
+        # Replace the "active" part of the vegetation arrays with values from vegetation module (required for DFM, not ANUGA)
         stemdensity[:len(self.veg.stemdensity)] = self.veg.stemdensity
         stemdiameter[:len(self.veg.stemdiameter)] = self.veg.stemdiameter
         stemheight[:len(self.veg.stemheight)] = self.veg.stemheight
 
-        # replace the vegetation attributes in the hydro model
+        # Replace the vegetation attributes in the hydro model
         self.engine.set_vegetation(stemdensity, stemdiameter, stemheight)

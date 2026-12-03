@@ -94,7 +94,7 @@ class TestOutputManager:
         om.save_netcdf = MagicMock()
 
         simstate = self.mock_simstate(eco_year=2, ets=5)
-        om.save_vegetation_step(simstate, vts=2)
+        om.save_vegetation_step(simstate)
 
         call_kwargs = om.save_netcdf.call_args.kwargs
         assert call_kwargs["eco_year"] == 2
@@ -104,25 +104,25 @@ class TestOutputManager:
 
 
     @pytest.mark.unit
-    def test_save_simulation_metadata_file_created(self, tmp_path):
+    def test_save_eco_sim_metadata_file_created(self, tmp_path):
         """ Simulation metadata file is created in the correct location. """
         engine = self.mock_engine()
         om = self.make_output_manager(engine)
         simstate = self.mock_simstate()
 
-        om.save_simulation_metadata(simstate)
+        om.save_eco_sim_metadata(simstate)
 
         assert (om.veg_dir / OutputManager.METADATA_FNAME).exists()
 
 
     @pytest.mark.unit
-    def test_save_simulation_metadata_keys(self, tmp_path):
+    def test_save_eco_sim_metadata_keys(self, tmp_path):
         """Simulation metadata file contains the expected keys and values."""
         engine = self.mock_engine()
         om = self.make_output_manager(engine)
         simstate = self.mock_simstate()
 
-        om.save_simulation_metadata(simstate)
+        om.save_eco_sim_metadata(simstate)
 
         with open(om.veg_dir / OutputManager.METADATA_FNAME) as f:
             result = json.load(f)
@@ -185,7 +185,7 @@ class TestOutputManager:
         om = self.make_output_manager(engine, save_freq=2)
         om.save_netcdf = MagicMock()
 
-        om.save_vegetation_step(self.mock_simstate(), vts=1)  # 1 % 2 != 0
+        om.save_vegetation_step(self.mock_simstate(ets=1))  # 1 % 2 != 0
 
         om.save_netcdf.assert_not_called()
 
@@ -198,7 +198,7 @@ class TestOutputManager:
         om = self.make_output_manager(engine, save_freq=2)
         om.save_netcdf = MagicMock()
 
-        om.save_vegetation_step(self.mock_simstate(), vts=2)  # 2 % 2 == 0
+        om.save_vegetation_step(self.mock_simstate(ets=2))  # 2 % 2 == 0
 
         assert om.save_netcdf.call_count == 2
 
@@ -211,7 +211,7 @@ class TestOutputManager:
         om = self.make_output_manager(engine)
         om.save_netcdf = MagicMock()
 
-        om.save_vegetation_step(self.mock_simstate(), vts=0)
+        om.save_vegetation_step(self.mock_simstate())
 
         saved_filename = om.save_netcdf.call_args[0][1]  # second positional arg
         assert "proc2" in saved_filename

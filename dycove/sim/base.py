@@ -70,6 +70,7 @@ class HydroSimulationBase(ABC):
             Determines interpretation of ``sim_time``.
         n_ets : int, optional
             Number of ecological time steps per vegetation year. Default is 14.
+            Must be divisible by save_frequency.
         veg_interval : int, optional
             Time interval in seconds between vegetation updates.
             Default is 43200 (12 hours).
@@ -84,15 +85,16 @@ class HydroSimulationBase(ABC):
             it is computed automatically.
         save_frequency : int, optional
             Integer defining an output "skip" interval, e.g., 2 means skip every 
-            other ETS when writing output files. Default is 1 (no skip). Currently,
-            only `1` and `2` are supported.
+            other ETS when writing output files. Default is 1 (no skip). Must be a 
+            factor of ``n_ets``.
         save_mortality : bool, optional
             Flag for saving mortality fractions with vegetation output.
         """
 
         eco_args = {"n_ets": (n_ets, 14),  # actual vs. default arguments
                     "veg_interval": (veg_interval, 43200),
-                    "ecofac": (ecofac, None)
+                    "ecofac": (ecofac, None),
+                    "save_freq": (save_frequency, 1)
                     }
         self.verify_eco_args(eco_args)
 
@@ -125,7 +127,7 @@ class HydroSimulationBase(ABC):
         if not self.veg_active:
             self.run_simulation_without_vegetation()
         else:
-            self.outputs.save_simulation_metadata(self.simstate)
+            self.outputs.save_eco_sim_metadata(self.simstate)
             self.run_simulation_with_vegetation()
 
         self.finalize_simulation()
@@ -135,11 +137,18 @@ class HydroSimulationBase(ABC):
         non_default_inputs = [values[0] != values[1] for name, values in inputs.items()]
         if any(non_default_inputs) and not self.veg_active:
             msg = ("No vegetation object was specified for this simulation but one or more "
-                   "vegetation-related inputs to run_simulation() were given non-default "
-                   "values. If the intent was to run a non-vegetation simulation, please "
-                   "leave vegetation-related inputs as their default values.")
+                   "vegetation-related inputs to run_simulation() (n_ets, veg_interval, "
+                   "ecofac, and/or save_frequency) were given non-default values. If the "
+                   "intent was to run a non-vegetation simulation, please leave vegetation-"
+                   "related inputs as their default values.")
             r.report(msg, level="ERROR")
-            raise ValueError(msg)   
+            raise ValueError(msg)
+
+        if inputs["n_ets"][0] % inputs["save_freq"][0] != 0:
+            msg = ("Argument save_frequency must be a factor of n_ets so that outputs are "
+                   "saved at the same ETS every ecological year.")
+            r.report(msg, level="ERROR")
+            raise ValueError(msg)
         
 
     def run_simulation_without_vegetation(self):
@@ -151,9 +160,11 @@ class HydroSimulationBase(ABC):
     def run_simulation_with_vegetation(self):
         for vts in range(self.simstate.n_veg_steps):
             r.print_runtime_updates(self.simstate, vts, self.veg_active)
+            if vts > 0:  # can't update vegetation without running hydro once
+                self.veg_coupler.update_vegetation_fractions(self.simstate, self.hydrostats)
+                self.outputs.save_vegetation_step(self.simstate)
+            self.veg_coupler.update_vegetation_simulation(self.simstate)
             self.eco_hydro_loop(self.simstate.n_hydro_substeps, self.simstate.hydro_interval)
-            self.veg_coupler.update(self.simstate, self.hydrostats)
-            self.outputs.save_vegetation_step(self.simstate, vts)
 
 
     def eco_hydro_loop(self, n_substeps, interval):
@@ -167,7 +178,7 @@ class HydroSimulationBase(ABC):
         # Add empty placeholders for hydro stats like hmin, vmax, etc
         self.hydrostats.reset()
 
-        # Get bed level before hydro loop (right now is irrelevent if mor=0)
+        # Get bed level before hydro loop (irrelevent if mor=0)
         self.hydrostats.bedlevel_0 = self.engine.get_elevation()
 
         # Run inner loop of smaller hydrodynamic intervals
@@ -176,7 +187,7 @@ class HydroSimulationBase(ABC):
             velocity, depth = self.engine.get_velocity_and_depth()
             self.hydrostats.update(hts, velocity, depth)
 
-        # Get bed level changes (right now is irrelevent if mor=0)
+        # Get bed level changes (irrelevent if mor=0)
         self.hydrostats.bedlevel_f = self.engine.get_elevation()
 
 

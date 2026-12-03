@@ -32,7 +32,7 @@ class OutputManager:
         self.cohort_index = {}  # nested dict index of output files for each year-ets combo
 
 
-    def save_vegetation_step(self, simstate, vts):
+    def save_vegetation_step(self, simstate):
         """ Save vegetation cohort state for a given ecological timestep """
         for c in self.veg.cohorts:
 
@@ -42,7 +42,7 @@ class OutputManager:
                      else fname_base
                      )
             
-            if vts % self.save_freq == 0:            
+            if simstate.ets % self.save_freq == 0:            
                 self.save_netcdf(self.veg_dir, 
                                  fname, 
                                  asdict(c), 
@@ -64,7 +64,13 @@ class OutputManager:
             self.cohort_index[f"{year}"][f"{ets}"].append(fname_base)
 
 
-    def save_simulation_metadata(self, simstate):
+    def save_cohort_index(self):
+        c_index_as_str = {str(key): value for key, value in self.cohort_index.items()}
+        with open(self.veg_dir / self.COHORT_INDEX_FNAME, "w") as f:
+            json.dump(c_index_as_str, f)
+
+
+    def save_eco_sim_metadata(self, simstate):
         """ Save record of ecological time inputs for easier post-processing """
         sim_dict = {"n_ets": simstate.n_ets,
                     "veg_interval": simstate.veg_interval,
@@ -75,13 +81,7 @@ class OutputManager:
         with open(self.veg_dir / self.METADATA_FNAME, "w") as f:
             json.dump(sim_dict, f)
 
-
-    def save_cohort_index(self):
-        c_index_as_str = {str(key): value for key, value in self.cohort_index.items()}
-        with open(self.veg_dir / self.COHORT_INDEX_FNAME, "w") as f:
-            json.dump(c_index_as_str, f)
-
-
+            
     def save_netcdf(self,
                     directory: Path,
                     filename: str,
@@ -93,18 +93,8 @@ class OutputManager:
                     ):
         """ Save dict-like data as a NetCDF file using xarray """
 
-        data_vars = {}
-        attrs = {}
-
-        for key, value in data.items():
-            # Pass arrays and scalars separately
-            if isinstance(value, np.ndarray):
-                data_vars[key] = xr.DataArray(value)
-                if not self.save_mort and "mort" in key:
-                    data_vars.pop(key)
-            else:
-                attrs[key] = value
-
+        data_vars, attrs = self.setup_netcdf(data, self.save_mort)
+        
         ds = xr.Dataset(data_vars=data_vars)
 
         if saved_attrs is None:  # do this when call comes from save_vegetation_step()
@@ -115,6 +105,21 @@ class OutputManager:
 
         # Need engine='scipy' because the DFM BMI ctypes wrapper has a path conflict with netCDF
         ds.to_netcdf(directory / (filename + ".nc"), engine="scipy")
+
+
+    @staticmethod
+    def setup_netcdf(data, save_mort):
+        data_vars = {}
+        attrs = {}
+        for key, value in data.items():
+            # Pass arrays and scalars separately
+            if isinstance(value, np.ndarray):
+                data_vars[key] = xr.DataArray(value)
+                if not save_mort and "mort" in key:
+                    data_vars.pop(key)
+            else:
+                attrs[key] = value
+        return data_vars, attrs
 
 
     def reconcile_vegetation_output(self):

@@ -111,6 +111,14 @@ class TestHydroSimulationBase:
 
 
     @pytest.mark.unit
+    def test_verify_eco_args_raises_if_save_freq_not_factor_of_n_ets(self):
+        engine = self.mock_engine(veg=False)
+        sim = self.make_sim(engine)
+        with pytest.raises(ValueError):
+            sim.run_simulation(sim_time=1, sim_time_unit="hydrodynamic days", n_ets=14, save_frequency=3)
+
+
+    @pytest.mark.unit
     def test_engine_initialize_always_called(self):
         engine = self.mock_engine(veg=False)
         sim = self.make_sim(engine)
@@ -126,7 +134,10 @@ class TestHydroSimulationBase:
 
     @pytest.mark.unit
     def test_veg_loop_calls_steps_n_times(self):
-        """eco_hydro_loop, veg_coupler.update, and save_vegetation_step each called n_veg_steps times."""
+        """
+        update_vegetation_simulation and eco_hydro_loop called n_veg_steps times, 
+        update_vegetation_fractions and save_vegetation_step called n_veg_steps - 1 times
+        """
         engine = self.mock_engine(veg=True)
         sim = self.make_sim(engine)
         sim.eco_hydro_loop = MagicMock()
@@ -140,9 +151,10 @@ class TestHydroSimulationBase:
         with patch("dycove.sim.base.r.print_runtime_updates"):
             sim.run_simulation_with_vegetation()
 
+        assert sim.veg_coupler.update_vegetation_fractions.call_count == 2
+        assert sim.outputs.save_vegetation_step.call_count == 2
+        assert sim.veg_coupler.update_vegetation_simulation.call_count == 3
         assert sim.eco_hydro_loop.call_count == 3
-        assert sim.veg_coupler.update.call_count == 3
-        assert sim.outputs.save_vegetation_step.call_count == 3
 
 
     @pytest.mark.unit

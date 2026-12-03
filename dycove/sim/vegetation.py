@@ -30,7 +30,7 @@ class SharedVegMethods:
         # For single species, self.cohorts is a list of VegCohort objects
         # For multiple species, self.cohorts is a flattened list of VegCohort objects for all species
         cohorts = self.cohorts
-        if not self.cohorts:
+        if not cohorts:
             self.stemdensity  = None
             self.stemdiameter = None
             self.stemheight   = None
