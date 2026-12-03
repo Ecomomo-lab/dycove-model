@@ -38,16 +38,33 @@ class TestVegetationCoupler:
 
 
     @pytest.mark.unit
-    def test_update_calls_all_steps_in_order(self):
-        """ All six update steps are called, in the correct order """
+    def test_update_veg_fractions_calls_steps_in_order(self):
+        """ Vegetation fractions update steps are called in the correct order """
+        coupler = VegetationCoupler(self.mock_engine())
+
+        # Replace all methods with mocks and track call order
+        call_order = []
+        methods_in_order = ["apply_growth", 
+                            "do_colonization",
+                            "compute_mortality"]
+        for method in methods_in_order:
+            def mock_method(*args, name=method, **kwargs):
+                call_order.append(name)
+            setattr(coupler, method, MagicMock(side_effect=mock_method))
+
+        coupler.update_vegetation_fractions(MagicMock(), MagicMock())  # mock both dataclasses, contents don't matter
+        
+        assert call_order == methods_in_order
+
+
+    @pytest.mark.unit
+    def test_update_veg_sim_calls_steps_in_order(self):
+        """ Vegetation simulation update steps are called in the correct order """
         coupler = VegetationCoupler(self.mock_engine())
 
         # Replace all methods with mocks and track call order
         call_order = []
         methods_in_order = ["lifestage_update", 
-                            "apply_growth", 
-                            "do_colonization",
-                            "compute_mortality", 
                             "compute_veg_model_quantities", 
                             "push_veg_to_hydro"]
         for method in methods_in_order:
@@ -55,10 +72,10 @@ class TestVegetationCoupler:
                 call_order.append(name)
             setattr(coupler, method, MagicMock(side_effect=mock_method))
 
-        coupler.update(MagicMock(), MagicMock())  # mock both dataclasses, contents don't matter
+        coupler.update_vegetation_simulation(MagicMock())  # mock both dataclasses, contents don't matter
         
         assert call_order == methods_in_order
-
+        
 
     @pytest.mark.unit
     def test_lifestage_update_calls_update_ets(self):

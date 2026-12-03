@@ -4,7 +4,9 @@
 
 import numpy as np
 from dataclasses import dataclass, field, fields
-from typing import List, get_type_hints
+from dycove.utils.simulation_reporting import Reporter
+
+r = Reporter()
 
 
 @dataclass
@@ -30,7 +32,7 @@ class VegetationAttributes:
     nls : int
         Number of life stages.
     fraction_0 : float
-        Initial colonization fraction (0–1).
+        Initial colonization fraction (0-1).
     stemht_0 : float
         Initial stem height (m).
     rootlength_0 : float
@@ -129,10 +131,9 @@ class VegetationAttributes:
         self.compute_growth_rates()
 
         # Check validity of inputs
-        self.validate_input_list_lengths()
-        self.validate_mortality_limits()
+        self.input_validation()
 
-
+                
     def compute_growth_rates(self):
         """
         Compute seasonal linear growth rates for each life stage.
@@ -174,7 +175,16 @@ class VegetationAttributes:
         }
     
 
-    def validate_input_list_lengths(self):
+    def input_validation(self):
+        self.check_input_list_lengths()
+        self.check_mortality_limits()
+        self.check_fraction_0()
+        self.check_initial_vs_max()
+        self.check_growth_season_ets()
+        self.check_colonization_window()
+
+
+    def check_input_list_lengths(self):
         """ Check all list fields have length == nls """
         for f in fields(self):
             val = getattr(self, f.name)
@@ -183,9 +193,11 @@ class VegetationAttributes:
                     msg = (f"One of more life stage attributes have length {len(val)}, but nls == {self.nls}. "
                            "Check that the number of life stage dictionaries in the input .json file equals "
                            "the number of life stages 'nls'.")
+                    r.report(msg, level="ERROR")
                     raise ValueError(msg)
+
                 
-    def validate_mortality_limits(self):
+    def check_mortality_limits(self):
         """ Check <stressor>_no_mort < <stressor>_all_mort for each stressor """
         zero_mort_fields = {f.name for f in fields(self) if f.name.endswith('_no_mort')}
         for zero_field in zero_mort_fields:
@@ -194,10 +206,63 @@ class VegetationAttributes:
             all_vals = getattr(self, all_field)
             for i, (zero, all_) in enumerate(zip(zero_vals, all_vals)):
                 if zero != 0 and zero >= all_:
-                    msg = (f"'{zero_field}[{i}]' (= {zero}) must be < '{all_field}[{i}]' (= {all_}) "
-                        f"or equal to 0 (disabled)")
+                    msg = (f"'{zero_field}[{i}]' (= {zero}) must be < '{all_field}[{i}]' (= {all_}) or == 0 (disabled)")
+                    r.report(msg, level="ERROR")
                     raise ValueError(msg)
 
+
+    def check_fraction_0(self):
+        """ Initial fraction must be > 0 and <= 1 """
+        if not (0 < self.fraction_0 <= 1):
+            msg = f"'fraction_0' (= {self.fraction_0}) must be > 0 and <= to 1."
+            r.report(msg, level="ERROR")
+            raise ValueError(msg)
+
+
+    def check_initial_vs_max(self):
+        """ Each initial shoot value must be < every corresponding max value for all life stages """
+        quantity_pairs = {
+            "stemht_0": ["stemht_max"],
+            "rootlength_0": ["rootlength_max"],
+            "stemdiam_0": ["stemdiam_max"],
+        }
+        for name_0, name_max in quantity_pairs.items():
+            q_0 = getattr(self, name_0)
+            for max_name in name_max:
+                for i, q_max in enumerate(getattr(self, max_name)):
+                    if q_0 > q_max:
+                        msg = f"'{name_0}' (= {q_0}) must be <= '{max_name}[{i}]' (= {q_max}) for all life stages."
+                        r.report(msg, level="ERROR")
+                        raise ValueError(msg)
+
+
+    def check_growth_season_ets(self):
+        """ end_growth_ets > start_growth_ets, and winter_ets >= end_growth_ets """
+        msg = None
+        if self.end_growth_ets <= self.start_growth_ets:
+            msg = f"'end_growth_ets' (= {self.end_growth_ets}) must be > 'start_growth_ets' (= {self.start_growth_ets})."
+        if self.winter_ets < self.end_growth_ets:
+            msg = f"'winter_ets' (= {self.winter_ets}) must be >= 'end_growth_ets' (= {self.end_growth_ets})."
+        if msg is not None:
+            r.report(msg, level="ERROR")
+            raise ValueError(msg)
+
+
+    def check_colonization_window(self):
+        """ start_col < end_col, start_col < end_growth, end_col <= end_growth """
+        msg = None
+        if self.start_col_ets <= 1:
+            msg = f"'start_col_ets' (= {self.start_col_ets}) must be greater than 1 (one hydro step must run before colonization)."     
+        if self.end_col_ets <= self.start_col_ets:
+            msg = f"'end_col_ets' (= {self.end_col_ets}) must be > 'start_col_ets' (= {self.start_col_ets})."
+        if self.start_col_ets >= self.end_growth_ets:
+            msg = f"'start_col_ets' (= {self.start_col_ets}) must be < 'end_growth_ets' (= {self.end_growth_ets})."
+        if self.end_col_ets > self.end_growth_ets:
+            msg = f"'end_col_ets' (= {self.end_col_ets}) must be <= 'end_growth_ets' (= {self.end_growth_ets})."
+        if msg is not None:
+            r.report(msg, level="ERROR")
+            raise ValueError(msg)
+    
 
 @dataclass
 class VegCohort:
@@ -216,9 +281,9 @@ class VegCohort:
     n_ets : int
         Number of ETS the cohort has experienced.
     fraction : numpy.ndarray
-        Vegetation fractional cover per cell (0–1).
+        Vegetation fractional cover per cell (0-1).
     density : float
-        Stem density (stems/m²).
+        Stem density (stems/m^2).
     diameter, height, rootlength : float
         Plant geometry (m).
     lifestage : int
