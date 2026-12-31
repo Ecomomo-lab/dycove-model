@@ -203,7 +203,6 @@ The input <cite>.json</cite> file must consist of a dictionary like the one belo
 The first set of attributes are “general” attributes, and the second set are “life stage” attributes.
 This particular set of attributes, used in Brückner et al. (2019), is loosely based on <cite>Salicorniaspp.</cite> (pioneer species, first life stage) and <cite>Spartina anglica</cite> (second life stage).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-  <span class="s2">"age_max"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span>
   <span class="s2">"nls"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
   <span class="s2">"fraction_0"</span><span class="p">:</span> <span class="mf">0.4</span><span class="p">,</span>
   <span class="s2">"stemht_0"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">,</span>
@@ -269,7 +268,6 @@ During each coupling, the following steps take place before the hydrodynamics co
 <span id="id6"></span><h2>Life Stages<a class="headerlink" href="#life-stages" title="Link to this heading"></a></h2>
 <p>Relevant <cite>.json</cite> input attributes:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">'age_max'</span></code>: Maximum age of the species in years. Must be equal to the sum of <code class="docutils literal notranslate"><span class="pre">'years_max'</span></code> across all life stages.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'nls'</span></code>: Number of life stages for the species.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'years_max'</span></code> (life stage attr.): Maximum number of years spent in a life stage.</p></li>
 </ul>

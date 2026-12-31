@@ -106,35 +106,18 @@
 
 
 
-<div class="viewcode-block" id="VegetationCoupler.update">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.update">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simstate</span><span class="p">,</span> <span class="n">hydro</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Advance vegetation by one eco timestep.</span>
-
-<span class="sd">        These are all the steps that need to be performed within one ecological </span>
-<span class="sd">        time step.</span>
-<span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">lifestage_update</span><span class="p">(</span><span class="n">simstate</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">apply_growth</span><span class="p">(</span><span class="n">simstate</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">do_colonization</span><span class="p">(</span><span class="n">simstate</span><span class="p">,</span> <span class="n">hydro</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">compute_mortality</span><span class="p">(</span><span class="n">hydro</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">compute_veg_model_quantities</span><span class="p">()</span>
+<div class="viewcode-block" id="VegetationCoupler.update_vegetation">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.update_vegetation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_vegetation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">simstate</span><span class="p">,</span> <span class="n">hydro</span><span class="p">,</span> <span class="n">output_manager</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Delegate vegetation methods. """</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>  <span class="c1"># need one hydro step before adding/modifying vegetation</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">apply_growth</span><span class="p">(</span><span class="n">simstate</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">do_colonization</span><span class="p">(</span><span class="n">simstate</span><span class="p">,</span> <span class="n">hydro</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">compute_mortality</span><span class="p">(</span><span class="n">hydro</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">save_vegetation</span><span class="p">(</span><span class="n">simstate</span><span class="p">,</span> <span class="n">output_manager</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ets_and_lifestage_update</span><span class="p">(</span><span class="n">simstate</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">compute_veg_model_quantities</span><span class="p">(</span><span class="n">hydro</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">push_veg_to_hydro</span><span class="p">()</span></div>
-
-
-
-<div class="viewcode-block" id="VegetationCoupler.lifestage_update">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.lifestage_update">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">lifestage_update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simstate</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Update ETS and eco_year counter, then update vegetation life stage and stem density </span>
-<span class="sd">        if we started a new eco year.</span>
-<span class="sd">        """</span>
-        <span class="n">simstate</span><span class="o">.</span><span class="n">update_ets</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">update_n_cohort_ets</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">simstate</span><span class="o">.</span><span class="n">ets</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">update_lifestage_and_stemdensity</span><span class="p">()</span></div>
 
 
 
@@ -152,31 +135,59 @@
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.do_colonization">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">do_colonization</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simstate</span><span class="p">,</span> <span class="n">hydro</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" Compute colonization based on hydrodynamic conditions. """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">colonization</span><span class="p">(</span><span class="n">simstate</span><span class="o">.</span><span class="n">ets</span><span class="p">,</span> <span class="n">hydro</span><span class="o">.</span><span class="n">h_min</span><span class="p">,</span> <span class="n">hydro</span><span class="o">.</span><span class="n">h_max</span><span class="p">,</span> <span class="n">hydro</span><span class="o">.</span><span class="n">fl_dr</span><span class="p">)</span></div>
+        <span class="n">xy_coords</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_cell_xy_coords</span><span class="p">()</span>  <span class="c1"># May be needed for seed polygon conversion</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">colonization</span><span class="p">(</span><span class="n">simstate</span><span class="o">.</span><span class="n">ets</span><span class="p">,</span> <span class="n">hydro</span><span class="o">.</span><span class="n">h_min</span><span class="p">,</span> <span class="n">hydro</span><span class="o">.</span><span class="n">h_max</span><span class="p">,</span> <span class="n">hydro</span><span class="o">.</span><span class="n">fl_dr</span><span class="p">,</span> <span class="n">xy_coords</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="VegetationCoupler.compute_mortality">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.compute_mortality">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">compute_mortality</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hydrostats</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_mortality</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hydro</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" Compute mortality based on hydrodynamic statistics. """</span>
-        <span class="n">hydro_vars</span>  <span class="o">=</span> <span class="p">{</span><span class="s2">"fld_frac"</span>   <span class="p">:</span> <span class="n">hydrostats</span><span class="o">.</span><span class="n">flood_frac</span><span class="p">(),</span>
-                       <span class="s2">"dry_frac"</span>   <span class="p">:</span> <span class="n">hydrostats</span><span class="o">.</span><span class="n">dry_frac</span><span class="p">(),</span>
-                       <span class="s2">"vel_max"</span>    <span class="p">:</span> <span class="n">hydrostats</span><span class="o">.</span><span class="n">v_max_95th</span><span class="p">(),</span>
+        <span class="n">hydro_vars</span>  <span class="o">=</span> <span class="p">{</span><span class="s2">"fld_frac"</span>   <span class="p">:</span> <span class="n">hydro</span><span class="o">.</span><span class="n">flood_frac</span><span class="p">(),</span>
+                       <span class="s2">"dry_frac"</span>   <span class="p">:</span> <span class="n">hydro</span><span class="o">.</span><span class="n">dry_frac</span><span class="p">(),</span>
+                       <span class="s2">"vel_max"</span>    <span class="p">:</span> <span class="n">hydro</span><span class="o">.</span><span class="n">v_max_95th</span><span class="p">(),</span>
                        <span class="p">}</span>
-        <span class="n">morpho_vars</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"bl_diff"</span>    <span class="p">:</span> <span class="n">hydrostats</span><span class="o">.</span><span class="n">bedlevel_diff</span><span class="p">}</span>
+        <span class="n">morpho_vars</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"bl_diff"</span>    <span class="p">:</span> <span class="n">hydro</span><span class="o">.</span><span class="n">bedlevel_diff</span><span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">mortality</span><span class="p">(</span><span class="n">hydro_vars</span><span class="p">,</span> <span class="n">morpho_vars</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="VegetationCoupler.save_vegetation">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.save_vegetation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_vegetation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simstate</span><span class="p">,</span> <span class="n">output_manager</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Pass to OutputManager to save vegetation state.</span>
+
+<span class="sd">        Brought this in here so that only one vegetation line is called from run_simulation(),</span>
+<span class="sd">        has its own method so that update_vegetation() stays clean.</span>
+<span class="sd">        """</span>
+        <span class="n">output_manager</span><span class="o">.</span><span class="n">save_vegetation_step</span><span class="p">(</span><span class="n">simstate</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="VegetationCoupler.ets_and_lifestage_update">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.ets_and_lifestage_update">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ets_and_lifestage_update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simstate</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Update ETS and eco_year counter, then update vegetation life stage and stem density </span>
+<span class="sd">        if we started a new eco year.</span>
+<span class="sd">        """</span>
+        <span class="n">simstate</span><span class="o">.</span><span class="n">update_ets</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">update_n_cohort_ets</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">simstate</span><span class="o">.</span><span class="n">ets</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">update_lifestage_and_stemdensity</span><span class="p">()</span></div>
 
 
 
 <div class="viewcode-block" id="VegetationCoupler.compute_veg_model_quantities">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.coupler.VegetationCoupler.html#dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">compute_veg_model_quantities</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_veg_model_quantities</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hydro</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" </span>
 <span class="sd">        Compute vegetation quantities (stem density, diameter, height), to be pushed to </span>
-<span class="sd">        hydro model as single values at each grid cell</span>
+<span class="sd">        hydro model as single values at each grid cell.</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">compute_veg_model_quantities</span><span class="p">()</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">compute_veg_model_quantities</span><span class="p">(</span><span class="n">hydro</span><span class="o">.</span><span class="n">n_cells</span><span class="p">)</span></div>
 
 
 
@@ -194,15 +205,15 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">stemdensity</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
 
-        <span class="c1"># get vegetation variable arrays directly from hydro model</span>
+        <span class="c1"># Get vegetation variable arrays directly from hydro model</span>
         <span class="n">stemdensity</span><span class="p">,</span> <span class="n">stemdiameter</span><span class="p">,</span> <span class="n">stemheight</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_vegetation</span><span class="p">()</span>
         
-        <span class="c1"># replace the "active" part of the vegetation arrays with values from vegetation module (required for DFM, not ANUGA)</span>
+        <span class="c1"># Replace the "active" part of the vegetation arrays with values from vegetation module (required for DFM, not ANUGA)</span>
         <span class="n">stemdensity</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">stemdensity</span><span class="p">)]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">stemdensity</span>
         <span class="n">stemdiameter</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">stemdiameter</span><span class="p">)]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">stemdiameter</span>
         <span class="n">stemheight</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">stemheight</span><span class="p">)]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="o">.</span><span class="n">stemheight</span>
 
-        <span class="c1"># replace the vegetation attributes in the hydro model</span>
+        <span class="c1"># Replace the vegetation attributes in the hydro model</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">set_vegetation</span><span class="p">(</span><span class="n">stemdensity</span><span class="p">,</span> <span class="n">stemdiameter</span><span class="p">,</span> <span class="n">stemheight</span><span class="p">)</span></div>
 </div>
 

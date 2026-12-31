@@ -88,6 +88,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.sim.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">HydroSimulationBase</span><span class="p">,</span> <span class="n">HydroEngineBase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dycove.sim.engines.DFM_mdu_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">MduConfig</span>
@@ -192,15 +193,16 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">BMIWrapper</span> <span class="o">=</span> <span class="n">_import_bmi</span><span class="p">()</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span>     <span class="o">=</span> <span class="n">mdu_path</span>  <span class="c1"># location of MDU file that contains model directions/inputs</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span>    <span class="o">=</span> <span class="n">mdu_path</span><span class="o">.</span><span class="n">parent</span>  <span class="c1"># model directory containing MDU and other model files</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">config_path</span>  <span class="o">=</span> <span class="n">config_path</span>  <span class="c1"># location of config file used for running DFM using dimr</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span>    <span class="o">=</span> <span class="n">mdu_path</span>  <span class="c1"># location of MDU file that contains model directions/inputs</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span>   <span class="o">=</span> <span class="n">mdu_path</span><span class="o">.</span><span class="n">parent</span>  <span class="c1"># model directory containing MDU and other model files</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config_path</span> <span class="o">=</span> <span class="n">config_path</span>  <span class="c1"># location of config file used for running DFM using dimr</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span> <span class="o">/</span> <span class="s2">"output"</span>  <span class="c1"># location of DFM map outputs, created by DFM</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">veg</span> <span class="o">=</span> <span class="n">vegetation</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">open_bmi_wrappers</span><span class="p">()</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">mdu_config</span> <span class="o">=</span> <span class="n">MduConfig</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="n">veg</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="p">)</span></div>
+            
+        <span class="bp">self</span><span class="o">.</span><span class="n">mdu_config</span> <span class="o">=</span> <span class="n">MduConfig</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">())</span></div>
 
 
 
@@ -292,7 +294,7 @@
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.open_bmi_wrappers">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">open_bmi_wrappers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" Create BMI wrapper objects for DFM and DIMR """</span>
-        <span class="c1"># BMI wrapper object that interacts with the actual numerical model (e.g., getting and setting variables)</span>
+        <span class="c1"># BMI wrapper object that interacts with numerical model (e.g., getting and setting variables)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dflowfm</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">BMIWrapper</span><span class="p">(</span><span class="n">engine</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dflowfm_path</span><span class="p">),</span> <span class="n">configfile</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span><span class="p">))</span>
         <span class="c1"># BMI wrapper object that handles the deployment of the model executables</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dimr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">BMIWrapper</span><span class="p">(</span><span class="n">engine</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dimr_path</span><span class="p">),</span> <span class="n">configfile</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config_path</span><span class="p">))</span></div>
@@ -323,13 +325,34 @@
 
 
 
+<div class="viewcode-block" id="DFMEngine.map_merge">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.map_merge">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">map_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">run_dfm_mapmerge</span><span class="p">()</span></div>
+
+
+
 <div class="viewcode-block" id="DFMEngine.cleanup">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.cleanup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># Remove pll map files</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">()</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">remove_parallel_files</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dimr</span><span class="o">.</span><span class="n">finalize</span><span class="p">()</span></div>
 
 
 
+<div class="viewcode-block" id="DFMEngine.get_refdate">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_refdate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_refdate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># This input has a line in the MDU file, but most other models probably don't care what the date is </span>
+        <span class="c1"># and we can just hardcode the date</span>
+        <span class="n">refdatestr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_config</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">REFDATE</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">datetime</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[:</span><span class="mi">4</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">6</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[</span><span class="mi">6</span><span class="p">:]))</span></div>
+
+
+    
 <div class="viewcode-block" id="DFMEngine.get_cell_count">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_cell_count">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_cell_count</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -337,12 +360,14 @@
 
 
 
-<div class="viewcode-block" id="DFMEngine.get_refdate">
-<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_refdate">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_refdate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="c1"># This input has a line in the MDU file, but most other models probably don't care what the date is and we can just hardcode the date</span>
-        <span class="n">refdatestr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdu_config</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">REFDATE</span><span class="p">]</span>
-        <span class="k">return</span> <span class="n">datetime</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[:</span><span class="mi">4</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">6</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">refdatestr</span><span class="p">[</span><span class="mi">6</span><span class="p">:]))</span></div>
+<div class="viewcode-block" id="DFMEngine.get_cell_xy_coords">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_cell_xy_coords">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_cell_xy_coords</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># Return arrays of x and y coordinates at cell centers</span>
+        <span class="n">n_cells</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cell_count</span><span class="p">()</span>
+        <span class="n">xx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dflowfm</span><span class="o">.</span><span class="n">get_var</span><span class="p">(</span><span class="s2">"xzw"</span><span class="p">))[:</span><span class="n">n_cells</span><span class="p">]</span>
+        <span class="n">yy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dflowfm</span><span class="o">.</span><span class="n">get_var</span><span class="p">(</span><span class="s2">"yzw"</span><span class="p">))[:</span><span class="n">n_cells</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">xx</span><span class="p">,</span> <span class="n">yy</span><span class="p">)])</span></div>
 
 
 
@@ -378,7 +403,7 @@
 <div class="viewcode-block" id="DFMEngine.get_vegetation">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_vegetation">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_vegetation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="c1"># Convert to numpy arrays because DFM returns pointers and we don't want to accidentally modify them</span>
+        <span class="c1"># Convert to np arrays because DFM returns pointers and we don't want to modify them</span>
         <span class="n">stemdensity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dflowfm</span><span class="o">.</span><span class="n">get_var</span><span class="p">(</span><span class="s2">"rnveg"</span><span class="p">))</span>
         <span class="n">stemdiameter</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dflowfm</span><span class="o">.</span><span class="n">get_var</span><span class="p">(</span><span class="s2">"diaveg"</span><span class="p">))</span>
         <span class="n">stemheight</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dflowfm</span><span class="o">.</span><span class="n">get_var</span><span class="p">(</span><span class="s2">"stemheight"</span><span class="p">))</span>
@@ -407,9 +432,11 @@
 <span class="sd">        run into the issue of the model stopping prematurely.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">simstate</span><span class="o">.</span><span class="n">hydro_sim_days</span><span class="o">*</span><span class="mi">86400</span> <span class="o">&gt;</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_config</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">TSTOP</span><span class="p">]):</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Model simulation time specified in MDU file (TStop = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_config</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">TSTOP</span><span class="p">]</span><span class="si">}</span><span class="s2">) not long enough based on "</span>
-                   <span class="s2">"the inputs provided for sim_years, n_ets, and veg_interval, which give simulation length of "</span>
-                   <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">simstate</span><span class="o">.</span><span class="n">hydro_sim_days</span><span class="o">*</span><span class="mi">86400</span><span class="si">}</span><span class="s2">. Please provide an arbitrarily larger number for TStop in MDU file."</span><span class="p">)</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Model simulation time specified in MDU file (TStop = "</span>
+                   <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_config</span><span class="o">.</span><span class="n">mdu_vars</span><span class="p">[</span><span class="n">dvars</span><span class="o">.</span><span class="n">TSTOP</span><span class="p">]</span><span class="si">}</span><span class="s2">) not long enough based on the inputs "</span>
+                   <span class="sa">f</span><span class="s2">"provided for sim_years, n_ets, and veg_interval, which give simulation length of "</span>
+                   <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">simstate</span><span class="o">.</span><span class="n">hydro_sim_days</span><span class="o">*</span><span class="mi">86400</span><span class="si">}</span><span class="s2">. Please provide an arbitrarily larger number for "</span>
+                   <span class="sa">f</span><span class="s2">"TStop in MDU file."</span><span class="p">)</span>
             <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
 
@@ -466,57 +493,12 @@
 
 
     <span class="c1"># --------------------------------------------------------</span>
-    <span class="c1"># merge_parallel_veg</span>
+    <span class="c1"># DFM mapmerge</span>
     <span class="c1"># --------------------------------------------------------</span>
-
-<div class="viewcode-block" id="DFMEngine.merge_parallel_veg">
-<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.merge_parallel_veg">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Merge rank-local DYCOVE vegetation files into a global file.</span>
-
-<span class="sd">        Uses the DFM BMI-order global-cell mappings collected during</span>
-<span class="sd">        initialization. Only cells owned by each MPI rank are inserted</span>
-<span class="sd">        into the reconstructed global arrays; ghost-cell copies are ignored.</span>
-<span class="sd">        """</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
-        <span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="c1"># NT: removing this because any error should be caught by the Exception</span>
-                <span class="c1">#     and I think it would be better to catch this via a test</span>
-                <span class="c1"># if not hasattr(self, "partition_maps"):</span>
-                <span class="c1">#     raise RuntimeError(</span>
-                <span class="c1">#         "Parallel partition mappings are unavailable on rank 0."</span>
-                <span class="c1">#     )</span>
-
-                <span class="c1"># Merge DFM files</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">run_dfm_mapmerge</span><span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> 
-                    <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span><span class="p">,</span> 
-                    <span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span><span class="p">,</span> 
-                    <span class="bp">self</span><span class="o">.</span><span class="n">partition_maps</span>
-                <span class="p">)</span>
-
-                <span class="c1"># Merge vegetation files</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">run_vegetation_file_merge</span><span class="p">(</span><span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">)</span>
-
-            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                <span class="n">error</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Parallel DFM map reconstruction failed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
-        <span class="n">error</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">bcast</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">error</span><span class="p">)</span></div>
-
-
 
 <div class="viewcode-block" id="DFMEngine.run_dfm_mapmerge">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.run_dfm_mapmerge">[docs]</a>
-    <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">run_dfm_mapmerge</span><span class="p">(</span><span class="n">model_dir</span><span class="p">,</span> <span class="n">dfm_path</span><span class="p">,</span> <span class="n">mdu_path</span><span class="p">,</span> <span class="n">partition_maps</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_dfm_mapmerge</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Merge rank-local DFM map files into one global map file using</span>
 <span class="sd">        Deltares' native ``dfmoutput mapmerge`` utility.</span>
@@ -525,51 +507,65 @@
 <span class="sd">        global DFM face ordering for reconstruction of DYCOVE vegetation output.</span>
 <span class="sd">        """</span>
 
-        <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># for Pylance...</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
 
-        <span class="n">output_dir</span> <span class="o">=</span> <span class="n">model_dir</span> <span class="o">/</span> <span class="s2">"output"</span>
-        <span class="n">dfmoutput</span> <span class="o">=</span> <span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"bin"</span> <span class="o">/</span> <span class="s2">"dfmoutput"</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">dfmoutput</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dfm_path</span> <span class="o">/</span> <span class="s2">"bin"</span> <span class="o">/</span> <span class="s2">"dfmoutput"</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">dfmoutput</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                    <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DFM output utility not found: </span><span class="si">{</span><span class="n">dfmoutput</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">dfmoutput</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DFM output utility not found: </span><span class="si">{</span><span class="n">dfmoutput</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">map_files</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_file_list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span><span class="p">,</span> <span class="s2">"_map.nc"</span><span class="p">)</span>
+                <span class="n">merged_map</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_map.nc"</span><span class="p">)</span>
 
-        <span class="n">nprocs</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">partition_maps</span><span class="p">)</span>
+                <span class="n">merged_map</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># remove old map so check below means something</span>
 
-        <span class="n">map_files</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">output_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mdu_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">rank</span><span class="si">:</span><span class="s2">04d</span><span class="si">}</span><span class="s2">_map.nc"</span>
-            <span class="k">for</span> <span class="n">rank</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nprocs</span><span class="p">)</span>
-        <span class="p">]</span>
+                <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="nb">str</span><span class="p">(</span><span class="n">dfmoutput</span><span class="p">),</span>
+                    <span class="s2">"mapmerge"</span><span class="p">,</span>
+                    <span class="s2">"--infile"</span><span class="p">,</span>
+                    <span class="o">*</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">map_files</span><span class="p">],</span>
+                    <span class="s2">"--outfile"</span><span class="p">,</span>
+                    <span class="nb">str</span><span class="p">(</span><span class="n">merged_map</span><span class="p">),</span>
+                    <span class="s2">"--force"</span><span class="p">,</span>
+                <span class="p">]</span>
 
-        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">map_files</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">exists</span><span class="p">()]</span>
+                <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> 
+                                        <span class="n">cwd</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span><span class="p">,</span> 
+                                        <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> 
+                                        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"dfmoutput exited with code </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2">: "</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">()[</span><span class="o">-</span><span class="mi">2000</span><span class="p">:]</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
-                <span class="s2">"Missing parallel DFM map file(s): "</span>
-                <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span>
-            <span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">merged_map</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DFM map merge did not create </span><span class="si">{</span><span class="n">merged_map</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-        <span class="n">merged_map</span> <span class="o">=</span> <span class="p">(</span><span class="n">output_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mdu_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_map.nc"</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Parallel DFM map reconstruction failed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            
+        <span class="n">error</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">bcast</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">error</span><span class="p">)</span></div>
 
-        <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="nb">str</span><span class="p">(</span><span class="n">dfmoutput</span><span class="p">),</span>
-            <span class="s2">"mapmerge"</span><span class="p">,</span>
-            <span class="s2">"--infile"</span><span class="p">,</span>
-            <span class="o">*</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">map_files</span><span class="p">],</span>
-            <span class="s2">"--outfile"</span><span class="p">,</span>
-            <span class="nb">str</span><span class="p">(</span><span class="n">merged_map</span><span class="p">),</span>
-            <span class="s2">"--force"</span><span class="p">,</span>
-        <span class="p">]</span>
 
-        <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">output_dir</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">merged_map</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DFM map merge did not create </span><span class="si">{</span><span class="n">merged_map</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+    <span class="c1"># --------------------------------------------------------</span>
+    <span class="c1"># merge_parallel_veg</span>
+    <span class="c1"># --------------------------------------------------------</span>
 
+    <span class="c1"># def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):</span>
+    <span class="c1">#     """ Abstracted to base.py """</span>
 
 
 <div class="viewcode-block" id="DFMEngine.run_vegetation_file_merge">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.run_vegetation_file_merge">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">run_vegetation_file_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_vegetation_file_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">veg_output_dir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Merge parallel vegetation files.</span>
 
@@ -581,7 +577,7 @@
         <span class="n">n_global</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">owned_global_ids</span><span class="p">)</span>
 
         <span class="n">target_global_ids</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_merged_map_cell_order</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> 
+            <span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span><span class="p">,</span> 
             <span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span><span class="p">,</span> 
             <span class="n">owned_global_ids</span>
         <span class="p">)</span>
@@ -589,25 +585,35 @@
         <span class="n">global_to_output</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">gid</span><span class="p">):</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">gid</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">target_global_ids</span><span class="p">)}</span>
 
         <span class="n">proc_files_all</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">n_merged</span><span class="p">,</span> <span class="n">n_skipped</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
 
         <span class="k">for</span> <span class="n">year</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">ets</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">[</span><span class="n">year</span><span class="p">]:</span>
                 <span class="k">for</span> <span class="n">fname</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">[</span><span class="n">year</span><span class="p">][</span><span class="n">ets</span><span class="p">]:</span>
 
                     <span class="n">merged</span><span class="p">,</span> <span class="n">attrs</span><span class="p">,</span> <span class="n">proc_files</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">merge_parallel_cohort_file</span><span class="p">(</span>
-                        <span class="n">outputdir</span><span class="p">,</span>
+                        <span class="n">veg_output_dir</span><span class="p">,</span>
                         <span class="n">fname</span><span class="p">,</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">partition_maps</span><span class="p">,</span>
                         <span class="n">global_to_output</span><span class="p">,</span>
                         <span class="n">n_global</span><span class="p">,</span>
                     <span class="p">)</span>
 
+                    <span class="k">if</span> <span class="n">merged</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">n_skipped</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="k">continue</span>  <span class="c1"># no proc files for this cohort (no fractions on any rank)</span>
+
+                    <span class="n">n_merged</span> <span class="o">+=</span> <span class="mi">1</span>
                     <span class="n">proc_files_all</span> <span class="o">+=</span> <span class="n">proc_files</span>
-                    <span class="n">save_as_netcdf</span><span class="p">(</span><span class="n">outputdir</span><span class="p">,</span> <span class="n">fname</span><span class="p">,</span> <span class="n">merged</span><span class="p">,</span> <span class="n">saved_attrs</span><span class="o">=</span><span class="n">attrs</span><span class="p">)</span>
+                    <span class="n">save_as_netcdf</span><span class="p">(</span><span class="n">veg_output_dir</span><span class="p">,</span> <span class="n">fname</span><span class="p">,</span> <span class="n">merged</span><span class="p">,</span> <span class="n">saved_attrs</span><span class="o">=</span><span class="n">attrs</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_files</span><span class="p">(</span><span class="n">proc_files_all</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_files</span><span class="p">(</span><span class="n">proc_files_all</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_dirs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">,</span> <span class="n">veg_output_dir</span><span class="p">)</span>
 
+        <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Vegetation file merge: </span><span class="si">{</span><span class="n">n_merged</span><span class="si">}</span><span class="s2"> cohort files written, "</span>
+                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n_skipped</span><span class="si">}</span><span class="s2"> cohorts had no rank files. "</span><span class="p">)</span></div>
 
+        
 
 <div class="viewcode-block" id="DFMEngine.get_owned_global_cell_ids">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_owned_global_cell_ids">[docs]</a>
@@ -637,7 +643,7 @@
 <div class="viewcode-block" id="DFMEngine.get_merged_map_cell_order">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.get_merged_map_cell_order">[docs]</a>
     <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_merged_map_cell_order</span><span class="p">(</span><span class="n">model_dir</span><span class="p">,</span> <span class="n">mdu_path</span><span class="p">,</span> <span class="n">owned_global_ids</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_merged_map_cell_order</span><span class="p">(</span><span class="n">output_dir</span><span class="p">,</span> <span class="n">mdu_path</span><span class="p">,</span> <span class="n">owned_global_ids</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return global cell IDs in the native merged DFM map ordering.</span>
 
@@ -645,7 +651,7 @@
 <span class="sd">        vegetation output.</span>
 <span class="sd">        """</span>
 
-        <span class="n">merged_map</span> <span class="o">=</span> <span class="p">(</span><span class="n">model_dir</span> <span class="o">/</span> <span class="s2">"output"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mdu_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_map.nc"</span><span class="p">)</span>
+        <span class="n">merged_map</span> <span class="o">=</span> <span class="p">(</span><span class="n">output_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mdu_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_map.nc"</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">merged_map</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
             <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Merged DFM map file not found: </span><span class="si">{</span><span class="n">merged_map</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -696,75 +702,87 @@
         <span class="n">global_to_output</span><span class="p">,</span>
         <span class="n">n_global</span><span class="p">,</span>
     <span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Merge one cohort output across all DFM MPI partitions."""</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Merge one cohort output across all DFM MPI partitions.</span>
+<span class="sd">        </span>
+<span class="sd">        Skip files that don't exist, as it means no colonization occurred on that </span>
+<span class="sd">        partition or it was removed due to senescence.</span>
+<span class="sd">        """</span>
 
-        <span class="n">nprocs</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">partition_maps</span><span class="p">)</span>
-
-        <span class="n">merged</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">owned_output_ids</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">merged_parts</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">merged_attrs</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="n">proc_files</span> <span class="o">=</span> <span class="p">[]</span>
 
-        <span class="k">for</span> <span class="n">p_rank</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nprocs</span><span class="p">):</span>
-            <span class="n">proc_file</span> <span class="o">=</span> <span class="p">(</span><span class="n">outputdir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p_rank</span><span class="si">}</span><span class="s2">.nc"</span><span class="p">)</span>
-
+        <span class="k">for</span> <span class="n">p_rank</span><span class="p">,</span> <span class="p">(</span><span class="n">globalnr</span><span class="p">,</span> <span class="n">owned</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">partition_maps</span><span class="p">):</span>
+            <span class="n">proc_file</span> <span class="o">=</span> <span class="n">outputdir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"proc</span><span class="si">{</span><span class="n">p_rank</span><span class="si">}</span><span class="s2">"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p_rank</span><span class="si">}</span><span class="s2">.nc"</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">proc_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-                <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"Parallel vegetation file not found: "</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">proc_file</span><span class="si">}</span><span class="s2">"</span>
-                <span class="p">)</span>
+                <span class="k">continue</span>
 
-            <span class="n">globalnr</span><span class="p">,</span> <span class="n">owned</span> <span class="o">=</span> <span class="n">partition_maps</span><span class="p">[</span><span class="n">p_rank</span><span class="p">]</span>
             <span class="n">globalnr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">globalnr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
             <span class="n">owned</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">owned</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
-            <span class="n">owned_local_ids</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">owned</span><span class="p">)</span>
-
-            <span class="c1"># Map each owned physical DFM cell into the exact face</span>
-            <span class="c1"># ordering of the native merged DFM map.</span>
-            <span class="n">owned_output_ids</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
-                <span class="p">[</span><span class="n">global_to_output</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">gid</span><span class="p">)]</span> <span class="k">for</span> <span class="n">gid</span> <span class="ow">in</span> <span class="n">globalnr</span><span class="p">[</span><span class="n">owned</span><span class="p">]],</span>
-                <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">,</span>
-            <span class="p">)</span>
 
             <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">proc_file</span><span class="p">)</span> <span class="k">as</span> <span class="n">c_sub</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">merged_attrs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">merged_attrs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">c_sub</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
 
+                <span class="n">local_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">c_sub</span><span class="p">[</span><span class="s2">"cell_idx"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+                <span class="n">local_idx_real</span> <span class="o">=</span> <span class="n">owned</span><span class="p">[</span><span class="n">local_idx</span><span class="p">]</span>   <span class="c1"># drop ghost cells</span>
+
+                <span class="n">output_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">global_to_output</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">g</span><span class="p">)]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">globalnr</span><span class="p">[</span><span class="n">local_idx</span><span class="p">[</span><span class="n">local_idx_real</span><span class="p">]]]</span>
+                <span class="n">owned_output_ids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">output_ids</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">))</span>
+
                 <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">c_sub</span><span class="o">.</span><span class="n">data_vars</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"cell_idx"</span><span class="p">:</span>
+                        <span class="k">continue</span>
+
                     <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">var</span><span class="o">.</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 
-                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">globalnr</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">local_idx</span><span class="p">):</span>
                         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">proc_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: variable "</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> has length "</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">}</span><span class="s2">, expected "</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">globalnr</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
-                        <span class="p">)</span>
+                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">proc_file</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: variable </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> has length </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">}</span><span class="s2">, "</span>
+                            <span class="sa">f</span><span class="s2">"expected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">local_idx</span><span class="p">)</span><span class="si">}</span><span class="s2"> (len of cell_idx)."</span>
+                            <span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">merged</span><span class="p">:</span>
-                        <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
-                            <span class="n">n_global</span><span class="p">,</span>
-                            <span class="n">dtype</span><span class="o">=</span><span class="n">values</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
-                        <span class="p">)</span>
+                    <span class="n">merged_parts</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">local_idx_real</span><span class="p">])</span>
 
-                    <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="n">owned_output_ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">owned_local_ids</span><span class="p">]</span>
+                <span class="n">proc_files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">proc_file</span><span class="p">)</span>
 
-            <span class="n">proc_files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">proc_file</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">merged_attrs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">[]</span>
+            
+        <span class="n">merged_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">owned_output_ids</span><span class="p">)</span>
+        <span class="n">ordered_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">merged_idx</span><span class="p">)</span>
+        <span class="n">merged</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"cell_idx"</span><span class="p">:</span> <span class="n">merged_idx</span><span class="p">[</span><span class="n">ordered_idx</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)}</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">merged_parts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">values</span><span class="p">)[</span><span class="n">ordered_idx</span><span class="p">]</span>
+
+        <span class="k">assert</span> <span class="n">merged_attrs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># for Pylance...</span>
+        <span class="c1"># Add n_cells as output attribute for expanding to grid when plotting</span>
+        <span class="n">merged_attrs</span><span class="p">[</span><span class="s2">"n_cells"</span><span class="p">]</span> <span class="o">=</span> <span class="n">n_global</span>
 
         <span class="k">return</span> <span class="n">merged</span><span class="p">,</span> <span class="n">merged_attrs</span><span class="p">,</span> <span class="n">proc_files</span></div>
 
 
-    
-<div class="viewcode-block" id="DFMEngine.remove_proc_files">
-<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.DFM_hydro.DFMEngine.html#dycove.sim.engines.DFM_hydro.DFMEngine.remove_proc_files">[docs]</a>
-    <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">remove_proc_files</span><span class="p">(</span><span class="n">proc_files</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">""" Remove/unlink parallel files after merging is complete. """</span>
-        <span class="k">for</span> <span class="n">proc_file</span> <span class="ow">in</span> <span class="n">proc_files</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">proc_file</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not remove </span><span class="si">{</span><span class="n">proc_file</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span></div>
-</div>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_parallel_files</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">exts</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"_map.nc"</span><span class="p">,</span> <span class="s2">".dia"</span><span class="p">,</span> <span class="s2">"_net.nc"</span><span class="p">,</span> <span class="s2">".mdu"</span><span class="p">,</span> <span class="s2">".cache"</span><span class="p">]</span>
+        <span class="n">dirs</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">]</span>
+        <span class="k">for</span> <span class="nb">dir</span><span class="p">,</span> <span class="n">ext</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">dirs</span><span class="p">,</span> <span class="n">exts</span><span class="p">):</span>
+            <span class="n">file_list</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_file_list</span><span class="p">(</span><span class="nb">dir</span><span class="p">,</span> <span class="n">ext</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_files</span><span class="p">(</span><span class="n">file_list</span><span class="p">,</span> <span class="n">missing_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+        
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_file_list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">dir</span><span class="p">,</span> <span class="n">ext</span><span class="p">):</span>
+        <span class="n">file_list</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="nb">dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">mdu_path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">04d</span><span class="si">}{</span><span class="n">ext</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">partition_maps</span><span class="p">))</span>
+        <span class="p">]</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">file_list</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">exists</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
+                <span class="s2">"Missing parallel DFM file(s): "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">file_list</span></div>
 
 </pre></div>
 

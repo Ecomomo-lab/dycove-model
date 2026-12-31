@@ -219,13 +219,22 @@
 
 
 
+<div class="viewcode-block" id="AnugaEngine.map_merge">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.map_merge">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">map_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">():</span>
+            <span class="c1"># Don't remove pll sww files yet because they are needed for vegetation file merging</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">sww_merge</span><span class="p">(</span><span class="n">delete_old</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="AnugaEngine.cleanup">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.cleanup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">():</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">sww_merge</span><span class="p">(</span><span class="n">delete_old</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+        <span class="c1"># Remove pll sww files</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_parallel</span><span class="p">()</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">remove_parallel_files</span><span class="p">()</span></div>
 
-            <span class="c1">#self.finalize()  # don't think we need this explicitly</span>
 
 
 <div class="viewcode-block" id="AnugaEngine.get_refdate">
@@ -243,6 +252,14 @@
 
 
 
+<div class="viewcode-block" id="AnugaEngine.get_cell_xy_coords">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_cell_xy_coords">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_cell_xy_coords</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># Return arrays of x and y coordinates at cell centers</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">get_centroid_coordinates</span><span class="p">()</span></div>
+
+
+    
 <div class="viewcode-block" id="AnugaEngine.get_elevation">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.get_elevation">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_elevation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -301,130 +318,132 @@
     <span class="c1"># merge_parallel_veg</span>
     <span class="c1"># --------------------------------------------------------</span>
 
-<div class="viewcode-block" id="AnugaEngine.merge_parallel_veg">
-<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_parallel_veg">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Merge rank-local DYCOVE vegetation files into a global file.</span>
+    <span class="c1"># def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):</span>
+    <span class="c1">#     """ Abstracted to base.py """</span>
 
-<span class="sd">        Uses ANUGA's internal global-local mapping dictionaries to mimic</span>
-<span class="sd">        the merge process.</span>
-<span class="sd">        """</span>
-        
-        <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
-        <span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
+<div class="viewcode-block" id="AnugaEngine.run_vegetation_file_merge">
+<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.run_vegetation_file_merge">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_vegetation_file_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">veg_output_dir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">run_vegetation_file_merge</span><span class="p">(</span><span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                <span class="n">error</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"Parallel vegetation file merge failed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
-                <span class="p">)</span>
+        <span class="n">sww_file_list</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sww_file_list</span><span class="p">()</span>
 
-        <span class="n">error</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">bcast</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">error</span><span class="p">)</span></div>
-
-
-        
-    <span class="k">def</span><span class="w"> </span><span class="nf">run_vegetation_file_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
-
-        <span class="n">sww_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span>
-        <span class="n">base_name</span> <span class="o">=</span> <span class="n">sww_name</span><span class="p">[:</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>  <span class="c1"># works because my_id == 0 for call to this method</span>
-        <span class="n">sww_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">get_datadir</span><span class="p">())</span>
-
-        <span class="n">sww_file_list</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sww_dir</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">base_name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.sww"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">)]</span>
-
-        <span class="n">tri_l2g</span><span class="p">,</span> <span class="n">tri_full_flag</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="n">tris_l2g</span><span class="p">,</span> <span class="n">tris_full_flag</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">sww_file</span> <span class="ow">in</span> <span class="n">sww_file_list</span><span class="p">:</span>
-            <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">sww_file</span><span class="p">)</span> <span class="k">as</span> <span class="n">sww</span><span class="p">:</span>
-                <span class="n">tri_l2g</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sww</span><span class="p">[</span><span class="s2">"tri_l2g"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
-                <span class="n">tri_full_flag</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sww</span><span class="p">[</span><span class="s2">"tri_full_flag"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+            <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">sww_file</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"scipy"</span><span class="p">)</span> <span class="k">as</span> <span class="n">sww</span><span class="p">:</span>
+                <span class="n">tris_l2g</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sww</span><span class="p">[</span><span class="s2">"tri_l2g"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+                <span class="n">tris_full_flag</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sww</span><span class="p">[</span><span class="s2">"tri_full_flag"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
 
-        <span class="n">n_global</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">tri</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="k">for</span> <span class="n">tri</span> <span class="ow">in</span> <span class="n">tri_l2g</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-
-        <span class="n">f_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">tri_full_flag</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">)]</span>
-        <span class="n">f_gids</span> <span class="o">=</span> <span class="p">[</span><span class="n">tri_l2g</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="n">f_ids</span><span class="p">[</span><span class="n">p</span><span class="p">]]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">)]</span>
+        <span class="n">n_global</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">tri</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="k">for</span> <span class="n">tri</span> <span class="ow">in</span> <span class="n">tris_l2g</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
 
         <span class="n">proc_files_all</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">n_merged</span><span class="p">,</span> <span class="n">n_skipped</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
 
         <span class="k">for</span> <span class="n">year</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">ets</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">[</span><span class="n">year</span><span class="p">]:</span>
                 <span class="k">for</span> <span class="n">fname</span> <span class="ow">in</span> <span class="n">file_index</span><span class="p">[</span><span class="n">year</span><span class="p">][</span><span class="n">ets</span><span class="p">]:</span>
 
-                    <span class="n">local_data</span> <span class="o">=</span> <span class="p">[]</span>
+                    <span class="n">local_data</span><span class="p">,</span> <span class="n">ranks</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
                     <span class="n">merged_attrs</span> <span class="o">=</span> <span class="kc">None</span>
 
-                    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">):</span>
-                        <span class="n">proc_file</span> <span class="o">=</span> <span class="n">outputdir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.nc"</span>
+                    <span class="k">for</span> <span class="n">p_rank</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">):</span>
+                        <span class="n">proc_file</span> <span class="o">=</span> <span class="n">veg_output_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"proc</span><span class="si">{</span><span class="n">p_rank</span><span class="si">}</span><span class="s2">"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p_rank</span><span class="si">}</span><span class="s2">.nc"</span>
 
                         <span class="k">if</span> <span class="ow">not</span> <span class="n">proc_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-                            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"No individual processor (proc) output files found with name "</span>
-                                   <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">fname</span><span class="si">}</span><span class="s2">_proc</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.nc', but filename was found in the output "</span>
-                                   <span class="s2">"index file."</span><span class="p">)</span>
-                            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                            <span class="k">continue</span>
 
                         <span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">proc_file</span><span class="p">)</span> <span class="k">as</span> <span class="n">c_sub</span><span class="p">:</span>
-                            <span class="k">if</span> <span class="n">p</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                            <span class="k">if</span> <span class="n">merged_attrs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                                 <span class="n">merged_attrs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">c_sub</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
 
-                            <span class="n">local_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                                <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">c_sub</span><span class="o">.</span><span class="n">data_vars</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-                            <span class="p">)</span>
+                            <span class="n">local_data</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">c_sub</span><span class="o">.</span><span class="n">data_vars</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
 
+                        <span class="n">ranks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p_rank</span><span class="p">)</span>
                         <span class="n">proc_files_all</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">proc_file</span><span class="p">)</span> 
 
-                    <span class="n">merged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">merge_local_to_global</span><span class="p">(</span>
-                        <span class="n">local_data</span><span class="o">=</span><span class="n">local_data</span><span class="p">,</span> 
-                        <span class="n">f_gids</span><span class="o">=</span><span class="n">f_gids</span><span class="p">,</span> 
-                        <span class="n">f_ids</span><span class="o">=</span><span class="n">f_ids</span><span class="p">,</span> 
-                        <span class="n">n_global</span><span class="o">=</span><span class="n">n_global</span>
-                    <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">merged_attrs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">n_skipped</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="k">continue</span>
 
-                    <span class="n">save_as_netcdf</span><span class="p">(</span><span class="n">outputdir</span><span class="p">,</span> <span class="n">fname</span><span class="p">,</span> <span class="n">merged</span><span class="p">,</span> <span class="n">saved_attrs</span><span class="o">=</span><span class="n">merged_attrs</span><span class="p">)</span>
+                    <span class="n">merged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">merge_local_to_global</span><span class="p">(</span>
+                        <span class="n">local_data</span><span class="p">,</span>
+                        <span class="n">ranks</span><span class="p">,</span> 
+                        <span class="n">tris_l2g</span><span class="p">,</span>
+                        <span class="n">tris_full_flag</span><span class="p">,</span>
+                    <span class="p">)</span>
+        
+                    <span class="c1"># Add n_cells as output attribute for expanding to grid when plotting</span>
+                    <span class="n">merged_attrs</span><span class="p">[</span><span class="s2">"n_cells"</span><span class="p">]</span> <span class="o">=</span> <span class="n">n_global</span>
+
+                    <span class="n">save_as_netcdf</span><span class="p">(</span><span class="n">veg_output_dir</span><span class="p">,</span> <span class="n">fname</span><span class="p">,</span> <span class="n">merged</span><span class="p">,</span> <span class="n">saved_attrs</span><span class="o">=</span><span class="n">merged_attrs</span><span class="p">)</span>
+
+                    <span class="n">n_merged</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_files</span><span class="p">(</span><span class="n">proc_files_all</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_dirs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">,</span> <span class="n">veg_output_dir</span><span class="p">)</span>
 
+        <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Vegetation file merge: </span><span class="si">{</span><span class="n">n_merged</span><span class="si">}</span><span class="s2"> cohort files written, "</span>
+                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n_skipped</span><span class="si">}</span><span class="s2"> cohorts had no rank files. "</span><span class="p">)</span></div>
+
+        
 
 <div class="viewcode-block" id="AnugaEngine.merge_local_to_global">
 <a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.merge_local_to_global">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">merge_local_to_global</span><span class="p">(</span><span class="n">local_data</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]],</span>
-                              <span class="n">f_gids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span>
-                              <span class="n">f_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span>
-                              <span class="n">n_global</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                              <span class="n">ranks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+                              <span class="n">tris_l2g</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span>
+                              <span class="n">tris_full_flag</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span>
                               <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Merge per-processor local arrays into global arrays using</span>
 <span class="sd">        local-to-global index mappings.</span>
 <span class="sd">        """</span>
-        <span class="n">merged</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">gid_parts</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">merged_parts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
 
-        <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">local_vars</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">local_data</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">local_vars</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">merged</span><span class="p">:</span>
-                    <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_global</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">p_vars</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">local_data</span><span class="p">,</span> <span class="n">ranks</span><span class="p">):</span>
+            <span class="n">local_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">p_vars</span><span class="p">[</span><span class="s2">"cell_idx"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">local_idx_real</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tris_full_flag</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="n">local_idx</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>  <span class="c1"># drop ghost cells</span>
+            <span class="n">gid_parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tris_l2g</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="n">local_idx</span><span class="p">[</span><span class="n">local_idx_real</span><span class="p">]]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">))</span>
 
-                <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="n">f_gids</span><span class="p">[</span><span class="n">p</span><span class="p">]]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">f_ids</span><span class="p">[</span><span class="n">p</span><span class="p">]]</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">p_vars</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"cell_idx"</span><span class="p">:</span>
+                    <span class="k">continue</span>
+
+                <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">local_idx</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"Processor </span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">: variable </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> has length </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">}</span><span class="s2">, "</span>
+                        <span class="sa">f</span><span class="s2">"expected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">local_idx</span><span class="p">)</span><span class="si">}</span><span class="s2"> (length of cell_idx)."</span>
+                    <span class="p">)</span>
+                <span class="n">merged_parts</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">local_idx_real</span><span class="p">])</span>
+
+        <span class="n">merged_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">gid_parts</span><span class="p">)</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">merged_idx</span><span class="p">)</span>
+        <span class="n">merged</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"cell_idx"</span><span class="p">:</span> <span class="n">merged_idx</span><span class="p">[</span><span class="n">order</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)}</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">parts</span> <span class="ow">in</span> <span class="n">merged_parts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">parts</span><span class="p">)[</span><span class="n">order</span><span class="p">]</span>
 
         <span class="k">return</span> <span class="n">merged</span></div>
 
 
 
-<div class="viewcode-block" id="AnugaEngine.remove_proc_files">
-<a class="viewcode-back" href="../../../../_autosummary/dycove.sim.engines.ANUGA_hydro.AnugaEngine.html#dycove.sim.engines.ANUGA_hydro.AnugaEngine.remove_proc_files">[docs]</a>
-    <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">remove_proc_files</span><span class="p">(</span><span class="n">proc_files</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">""" Remove/unlink parallel files after merging is complete. """</span>
-        <span class="k">for</span> <span class="n">proc_file</span> <span class="ow">in</span> <span class="n">proc_files</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">proc_file</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not remove </span><span class="si">{</span><span class="n">proc_file</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span></div>
-</div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_parallel_files</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">sww_file_list</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_sww_file_list</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">remove_proc_files</span><span class="p">(</span><span class="n">sww_file_list</span><span class="p">,</span> <span class="n">missing_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_sww_file_list</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">sww_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span>
+        <span class="n">base_name</span> <span class="o">=</span> <span class="n">sww_name</span><span class="p">[:</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>  <span class="c1"># works because my_id == 0 for call to this method</span>
+        <span class="n">sww_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">get_datadir</span><span class="p">())</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>  <span class="c1"># absolute file path</span>
+
+        <span class="n">sww_file_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">sww_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base_name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">.sww"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span><span class="p">)]</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">sww_file_list</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">exists</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="s2">"Missing parallel SWW file(s): "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">))</span>
+
+        <span class="k">return</span> <span class="n">sww_file_list</span></div>
 
 </pre></div>
 

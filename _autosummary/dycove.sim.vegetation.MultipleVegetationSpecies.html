@@ -123,10 +123,10 @@ present.</p>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_species_consistency</span></code>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">colonization</span></code>(ets, min_depths, max_depths, fl_dr)</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">colonization</span></code>(ets, min_depths, max_depths, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.vegetation.MultipleVegetationSpecies.compute_veg_model_quantities" title="dycove.sim.vegetation.MultipleVegetationSpecies.compute_veg_model_quantities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_veg_model_quantities</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.vegetation.MultipleVegetationSpecies.compute_veg_model_quantities" title="dycove.sim.vegetation.MultipleVegetationSpecies.compute_veg_model_quantities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_veg_model_quantities</span></code></a>(n_cells)</p></td>
 <td><p>Function to compute weighted area averages of model vegetation variables.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.MultipleVegetationSpecies.get_drag" title="dycove.sim.vegetation.MultipleVegetationSpecies.get_drag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_drag</span></code></a>()</p></td>
@@ -162,7 +162,7 @@ present.</p>
 </table>
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.MultipleVegetationSpecies.compute_veg_model_quantities">
-<span class="sig-name descname"><span class="pre">compute_veg_model_quantities</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#dycove.sim.vegetation.MultipleVegetationSpecies.compute_veg_model_quantities" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">compute_veg_model_quantities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dycove.sim.vegetation.MultipleVegetationSpecies.compute_veg_model_quantities" title="Link to this definition"></a></dt>
 <dd><p>Function to compute weighted area averages of model vegetation variables.</p>
 <p>Handles the various fractions that are tracked within each grid cell.</p>
 <p>This function works the same no matter the number of species, and so it is shared

@@ -17,15 +17,20 @@
       ~AnugaEngine.check_simulation_inputs
       ~AnugaEngine.cleanup
       ~AnugaEngine.get_cell_count
+      ~AnugaEngine.get_cell_xy_coords
       ~AnugaEngine.get_elevation
       ~AnugaEngine.get_morfac
       ~AnugaEngine.get_refdate
+      ~AnugaEngine.get_sww_file_list
       ~AnugaEngine.get_vegetation
       ~AnugaEngine.get_velocity_and_depth
       ~AnugaEngine.initialize
       ~AnugaEngine.is_parallel
+      ~AnugaEngine.map_merge
       ~AnugaEngine.merge_local_to_global
       ~AnugaEngine.merge_parallel_veg
+      ~AnugaEngine.remove_parallel_files
+      ~AnugaEngine.remove_proc_dirs
       ~AnugaEngine.remove_proc_files
       ~AnugaEngine.run_vegetation_file_merge
       ~AnugaEngine.set_vegetation

@@ -27,7 +27,6 @@
       ~ModelPlotter.get_eco_loop_indices
       ~ModelPlotter.get_eco_quantity_grids
       ~ModelPlotter.get_eco_times
-      ~ModelPlotter.get_exact_grid_idx
       ~ModelPlotter.get_grid_coords
       ~ModelPlotter.get_hydro_loop_indices
       ~ModelPlotter.get_hydro_quantity_grids
@@ -46,6 +45,7 @@
       ~ModelPlotter.read_assign_eco_vars
       ~ModelPlotter.run
       ~ModelPlotter.setup_model_loaders
+      ~ModelPlotter.subset_to_full
    
    
 

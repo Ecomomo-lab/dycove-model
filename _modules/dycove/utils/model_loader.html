@@ -182,7 +182,8 @@
 
         <span class="c1"># Single location for storing names of vegetation variables stored in class `VegCohort`</span>
         <span class="c1"># DYCOVE related and independent on the numerical model being used</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'Fractions'</span><span class="p">:</span> <span class="s1">'fraction'</span><span class="p">,</span> 
+        <span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'Active cells'</span><span class="p">:</span> <span class="s1">'cell_idx'</span><span class="p">,</span>
+                             <span class="s1">'Fractions'</span><span class="p">:</span> <span class="s1">'fraction'</span><span class="p">,</span> 
                              <span class="s1">'Stem Density'</span><span class="p">:</span> <span class="s1">'density'</span><span class="p">,</span> 
                              <span class="s1">'Stem Diameter'</span><span class="p">:</span> <span class="s1">'diameter'</span><span class="p">,</span> 
                              <span class="s1">'Stem Height'</span><span class="p">:</span> <span class="s1">'height'</span><span class="p">,</span>
@@ -230,12 +231,12 @@
         
     <span class="k">def</span><span class="w"> </span><span class="nf">_load_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ets</span><span class="p">,</span> <span class="n">eco_year</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Read vegetation files, this function abstracts similar logic among DFM and ANUGA</span>
-<span class="sd">        No. of vegetation cohorts present is equal to the eco year we are plotting</span>
-<span class="sd">        No cached variable here because these files are written every ETS</span>
+<span class="sd">        Read vegetation files, this function abstracts similar logic among DFM and ANUGA.</span>
+<span class="sd">        No cached variable here because these files are written every ETS.</span>
 <span class="sd">        """</span>
 
         <span class="n">veg_data</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"fractions"</span><span class="p">:</span> <span class="p">[],</span>
+                    <span class="s2">"cell_idx"</span><span class="p">:</span> <span class="p">[],</span>
                     <span class="s2">"quantities"</span><span class="p">:</span> <span class="p">[],</span>
                     <span class="s2">"cohorts"</span><span class="p">:</span> <span class="p">[],</span>
                     <span class="p">}</span>
@@ -255,6 +256,8 @@
                 <span class="n">veg_data</span><span class="p">[</span><span class="s2">"cohorts"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">c</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span><span class="p">[</span><span class="s2">"Species"</span><span class="p">]],</span> 
                                             <span class="n">c</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span><span class="p">[</span><span class="s2">"Cohort"</span><span class="p">]]))</span>
                 <span class="n">veg_data</span><span class="p">[</span><span class="s2">"fractions"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">data_vars</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span><span class="p">[</span><span class="s2">"Fractions"</span><span class="p">]])</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span><span class="p">[</span><span class="s2">"Active cells"</span><span class="p">]</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">data_vars</span><span class="p">:</span>  <span class="c1"># will be with 0.3.0 update</span>
+                    <span class="n">veg_data</span><span class="p">[</span><span class="s2">"cell_idx"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">data_vars</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span><span class="p">[</span><span class="s2">"Active cells"</span><span class="p">]])</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">quantity</span><span class="p">]</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">attrs</span><span class="p">:</span>
                     <span class="n">veg_data</span><span class="p">[</span><span class="s2">"quantities"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_varnames</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">quantity</span><span class="p">]])</span>
                 <span class="k">else</span><span class="p">:</span>  <span class="c1"># redundant if quantity is 'Fractions'</span>
@@ -280,6 +283,8 @@
         <span class="c1"># Distribute veg_data to correct keys in data dict</span>
         <span class="n">data</span><span class="p">[</span><span class="s2">"Cohort Names"</span><span class="p">]</span> <span class="o">=</span> <span class="n">veg_data</span><span class="p">[</span><span class="s2">"cohorts"</span><span class="p">]</span>
         <span class="n">data</span><span class="p">[</span><span class="s2">"Fractions"</span><span class="p">]</span> <span class="o">=</span> <span class="n">veg_data</span><span class="p">[</span><span class="s2">"fractions"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s2">"cell_idx"</span> <span class="ow">in</span> <span class="n">veg_data</span><span class="p">:</span>
+            <span class="n">data</span><span class="p">[</span><span class="s2">"Active Cells"</span><span class="p">]</span> <span class="o">=</span> <span class="n">veg_data</span><span class="p">[</span><span class="s2">"cell_idx"</span><span class="p">]</span>
         <span class="c1"># For all other quantities, we still need Fractions in order to do weighted averaging of cohorts in grid cells</span>
         <span class="n">data</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">quantity</span><span class="p">]</span> <span class="o">=</span> <span class="n">veg_data</span><span class="p">[</span><span class="s2">"quantities"</span><span class="p">]</span>  <span class="c1"># if quantity is Fractions, this line is redundant</span>
         <span class="k">return</span> <span class="n">data</span></div>

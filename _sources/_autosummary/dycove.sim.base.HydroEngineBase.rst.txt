@@ -17,6 +17,7 @@
       ~HydroEngineBase.check_simulation_inputs
       ~HydroEngineBase.cleanup
       ~HydroEngineBase.get_cell_count
+      ~HydroEngineBase.get_cell_xy_coords
       ~HydroEngineBase.get_elevation
       ~HydroEngineBase.get_morfac
       ~HydroEngineBase.get_refdate
@@ -24,7 +25,11 @@
       ~HydroEngineBase.get_velocity_and_depth
       ~HydroEngineBase.initialize
       ~HydroEngineBase.is_parallel
+      ~HydroEngineBase.map_merge
       ~HydroEngineBase.merge_parallel_veg
+      ~HydroEngineBase.remove_proc_dirs
+      ~HydroEngineBase.remove_proc_files
+      ~HydroEngineBase.run_vegetation_file_merge
       ~HydroEngineBase.set_vegetation
       ~HydroEngineBase.step
    

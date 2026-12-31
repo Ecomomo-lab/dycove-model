@@ -242,7 +242,7 @@
 <span class="sd">        Vegetation fractions are plotted by species, rather than by cohort.</span>
 <span class="sd">    plot_method : str, optional</span>
 <span class="sd">        ``'interp'`` (default) for nearest-neighbor interpolation to a regular grid, or</span>
-<span class="sd">        ``'exact'`` for plotting on the original mesh nodes/cells (must be regular grid). NOT WORKING CURRENTLY.</span>
+<span class="sd">        ``'exact'`` (NOT WORKING) for plotting on the original mesh nodes/cells (must be regular grid).</span>
 <span class="sd">    plot_interp_vars : dict, optional</span>
 <span class="sd">        Options for interpolating to 2D grid, see keys and details under __init__ below.</span>
 <span class="sd">    plot_specs : dict, optional</span>
@@ -381,6 +381,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">delete_static_imgs</span> <span class="o">=</span> <span class="n">delete_static_imgs</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">save_grids</span> <span class="o">=</span> <span class="n">save_grids</span>
 
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">plot_method</span> <span class="o">==</span> <span class="s2">"interp"</span>
+        
         <span class="c1"># Simplify quantity name if "Mortality"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">full_quantity_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">quantity</span>
         <span class="k">if</span> <span class="s2">"Mortality"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_quantity_name</span><span class="o">.</span><span class="n">split</span><span class="p">():</span>
@@ -728,7 +730,7 @@
             <span class="p">)</span>
         <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">model_files</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Multiple </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">model_type</span><span class="si">}</span><span class="s2"> model files found in </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">modeldir</span><span class="si">}</span><span class="s2">. "</span>
+                <span class="sa">f</span><span class="s2">"Multiple </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">model_type</span><span class="si">}</span><span class="s2"> model files found in </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">modeldir</span><span class="si">}</span><span class="s2"> directory. "</span>
                 <span class="sa">f</span><span class="s2">"Please specify which model to use or remove extra files."</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">model_files</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">stem</span>
@@ -738,9 +740,9 @@
         <span class="c1"># Create interpolation function the first time -&gt; quick interpolations for all other time steps</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">plot_method</span> <span class="o">==</span> <span class="s2">"interp"</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">interp_func</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">interp_func</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_interp_func</span><span class="p">(</span><span class="n">map_vars</span><span class="p">)</span>
-        <span class="c1"># Get grid plotting scheme if plotting a regular grid exactly, no interpolation</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">plot_method</span> <span class="o">==</span> <span class="s2">"exact"</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">empty_grid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">empty_grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_idx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">y_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_exact_grid_idx</span><span class="p">(</span><span class="n">map_vars</span><span class="p">)</span>
+        <span class="c1"># # Get grid plotting scheme if plotting a regular grid exactly, no interpolation</span>
+        <span class="c1"># if self.plot_method == "exact" and self.empty_grid is None:</span>
+        <span class="c1">#     self.empty_grid, self.x_idx, self.y_idx = self.get_exact_grid_idx(map_vars)</span>
 
         <span class="c1"># For DFM, z_grid should be recomputed every step in case morphology is turned on. For ANUGA, oh well it's fast enough</span>
         <span class="n">z_grid</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_grid</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="s2">"Bathymetry"</span><span class="p">])</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">quantity_units</span><span class="p">[</span><span class="s2">"Bathymetry"</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
@@ -756,14 +758,25 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">z_grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_hydro_quantity_grids</span><span class="p">(</span><span class="n">map_vars</span><span class="p">)</span>
 
-
+    
     <span class="k">def</span><span class="w"> </span><span class="nf">get_eco_quantity_grids</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">map_vars</span><span class="p">):</span>
         <span class="c1"># Adjust "mortality" key if necessary, from full name to generic name</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">quantity</span> <span class="o">==</span> <span class="s2">"Mortality"</span><span class="p">:</span>
             <span class="n">map_vars</span><span class="p">[</span><span class="s2">"Mortality"</span><span class="p">]</span> <span class="o">=</span> <span class="n">map_vars</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">full_quantity_name</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">quantity</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="c1"># Remap output fractions to full grid (need to remap fractions regardless of quantity being plotted)</span>
+            <span class="k">if</span> <span class="s2">"Active Cells"</span> <span class="ow">in</span> <span class="n">map_vars</span><span class="p">:</span>
+                <span class="n">map_vars</span><span class="p">[</span><span class="s2">"Fractions"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">subset_to_full</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">inds</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="s2">"Bathymetry"</span><span class="p">]))</span>
+                                         <span class="k">for</span> <span class="n">f</span><span class="p">,</span> <span class="n">inds</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="s2">"Fractions"</span><span class="p">],</span> <span class="n">map_vars</span><span class="p">[</span><span class="s2">"Active Cells"</span><span class="p">])</span>
+                                         <span class="p">]</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">quantity</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"Fractions"</span><span class="p">,</span> <span class="s2">"Mortality"</span><span class="p">]:</span>
+                <span class="c1"># Remap output fractions to full grid (only for mortality)</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">quantity</span> <span class="o">==</span> <span class="s2">"Mortality"</span> <span class="ow">and</span> <span class="s2">"Active Cells"</span> <span class="ow">in</span> <span class="n">map_vars</span><span class="p">:</span>
+                    <span class="n">map_vars</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">quantity</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">subset_to_full</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">inds</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="s2">"Bathymetry"</span><span class="p">]))</span>
+                                               <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">inds</span><span class="p">)</span> <span class="k">else</span> <span class="n">m</span>
+                                               <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">inds</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">quantity</span><span class="p">],</span> <span class="n">map_vars</span><span class="p">[</span><span class="s2">"Active Cells"</span><span class="p">])</span>
+                                               <span class="p">]</span>
                 <span class="n">frac_grid_list</span> <span class="o">=</span> <span class="p">[]</span>
                 <span class="c1"># --- Plot fractional quantities by species (summation) --- #</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">plot_separate_species</span><span class="p">:</span>
@@ -833,20 +846,20 @@
         <span class="k">return</span> <span class="n">interp_func</span>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_exact_grid_idx</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">map_vars</span><span class="p">):</span>
-        <span class="c1"># Get number of unique x/y values </span>
-        <span class="n">x_unique</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="s2">"X"</span><span class="p">])</span>
-        <span class="n">y_unique</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">map_vars</span><span class="p">[</span><span class="s2">"Y"</span><span class="p">])</span>
-        <span class="c1"># Get number of rows and columns</span>
-        <span class="n">nx</span> <span class="o">=</span> <span class="n">x_unique</span><span class="o">.</span><span class="n">size</span>
-        <span class="n">ny</span> <span class="o">=</span> <span class="n">y_unique</span><span class="o">.</span><span class="n">size</span>
-        <span class="c1"># Create empty template grid</span>
-        <span class="n">empty_grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">ny</span><span class="p">,</span> <span class="n">nx</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-        <span class="c1"># Map 1-D points to grid indices</span>
-        <span class="n">x_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">x_unique</span><span class="p">,</span> <span class="n">map_vars</span><span class="p">[</span><span class="s2">"X"</span><span class="p">])</span>
-        <span class="n">y_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">y_unique</span><span class="p">,</span> <span class="n">map_vars</span><span class="p">[</span><span class="s2">"Y"</span><span class="p">])</span>
+    <span class="c1"># def get_exact_grid_idx(self, map_vars):</span>
+    <span class="c1">#     # Get number of unique x/y values </span>
+    <span class="c1">#     x_unique = np.unique(map_vars["X"])</span>
+    <span class="c1">#     y_unique = np.unique(map_vars["Y"])</span>
+    <span class="c1">#     # Get number of rows and columns</span>
+    <span class="c1">#     nx = x_unique.size</span>
+    <span class="c1">#     ny = y_unique.size</span>
+    <span class="c1">#     # Create empty template grid</span>
+    <span class="c1">#     empty_grid = np.full((ny, nx), np.nan)</span>
+    <span class="c1">#     # Map 1-D points to grid indices</span>
+    <span class="c1">#     x_idx = np.searchsorted(x_unique, map_vars["X"])</span>
+    <span class="c1">#     y_idx = np.searchsorted(y_unique, map_vars["Y"])</span>
 
-        <span class="k">return</span> <span class="n">empty_grid</span><span class="p">,</span> <span class="n">x_idx</span><span class="p">,</span> <span class="n">y_idx</span>
+    <span class="c1">#     return empty_grid, x_idx, y_idx</span>
     
     
     <span class="k">def</span><span class="w"> </span><span class="nf">create_grid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">var</span><span class="p">):</span>
@@ -859,7 +872,7 @@
             <span class="n">grid</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">y_idx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">var</span>
         <span class="k">return</span> <span class="n">grid</span>
 
-
+    
     <span class="k">def</span><span class="w"> </span><span class="nf">compute_stem_quantity_grid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frac</span><span class="p">,</span> <span class="n">q</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">quantity</span> <span class="o">==</span> <span class="s2">"Stem Density"</span><span class="p">:</span>  <span class="c1"># sum_product for "Stem Density"</span>
             <span class="n">veg_data</span> <span class="o">=</span> <span class="n">sum_product</span><span class="p">(</span><span class="n">frac</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
@@ -868,6 +881,17 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_grid</span><span class="p">(</span><span class="n">veg_data</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">quantity_units</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">quantity</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
     
 
+<div class="viewcode-block" id="ModelPlotter.subset_to_full">
+<a class="viewcode-back" href="../../../_autosummary/dycove.utils.plotting.ModelPlotter.html#dycove.utils.plotting.ModelPlotter.subset_to_full">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">subset_to_full</span><span class="p">(</span><span class="n">data_arr</span><span class="p">,</span> <span class="n">idx_arr</span><span class="p">,</span> <span class="n">n_cells</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Expand array of occupied-cells to the full domain """</span>
+        <span class="n">full</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_cells</span><span class="p">,</span> <span class="n">fill</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">data_arr</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="n">full</span><span class="p">[</span><span class="n">idx_arr</span><span class="p">]</span> <span class="o">=</span> <span class="n">data_arr</span>
+        <span class="k">return</span> <span class="n">full</span></div>
+
+
+    
     <span class="k">def</span><span class="w"> </span><span class="nf">plot_quantity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base_grid</span><span class="p">,</span> <span class="n">main_grid</span><span class="p">):</span>
         <span class="c1"># For veg fractions and mortality, or separate species plotting</span>
         <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">main_grid</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">list</span><span class="p">:</span>

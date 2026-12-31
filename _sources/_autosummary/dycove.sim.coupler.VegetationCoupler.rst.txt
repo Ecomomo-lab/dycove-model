@@ -18,9 +18,10 @@
       ~VegetationCoupler.compute_mortality
       ~VegetationCoupler.compute_veg_model_quantities
       ~VegetationCoupler.do_colonization
-      ~VegetationCoupler.lifestage_update
+      ~VegetationCoupler.ets_and_lifestage_update
       ~VegetationCoupler.push_veg_to_hydro
-      ~VegetationCoupler.update
+      ~VegetationCoupler.save_vegetation
+      ~VegetationCoupler.update_vegetation
    
    
 

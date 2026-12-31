@@ -51,6 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#install-delft3d-fm">Install Delft3D FM</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#install-plotting-libraries">Install Plotting Libraries</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#installing-dycove">Installing DYCOVE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#testing-dycove">Testing DYCOVE</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#references">References</a></li>
 </ul>
 </li>
@@ -88,8 +89,12 @@
   <section id="installation-instructions">
 <h1>Installation Instructions<a class="headerlink" href="#installation-instructions" title="Link to this heading"></a></h1>
 <p>DYCOVE is compatible with Python 3.10-3.13 (see Issues or notes below for some current incompatibilities).
-There are three general dependencies, which are <a class="reference external" href="https://numpy.org/install/">numpy</a>, <a class="reference external" href="https://pypi.org/project/xarray/">xarray</a>, and <a class="reference external" href="https://www.scipy.org/install.html">scipy</a>.
+There are three general dependencies, which are <a class="reference external" href="https://numpy.org/install/">numpy</a>, <a class="reference external" href="https://pypi.org/project/xarray/">xarray</a>, <a class="reference external" href="https://www.scipy.org/install.html">scipy</a>, and <a class="reference external" href="https://matplotlib.org/">matplotlib</a>.
 However, there are additional dependencies depending on the underlying numerical model to be used, and if the <a class="reference internal" href="../_autosummary/dycove.utils.plotting.ModelPlotter.html#dycove.utils.plotting.ModelPlotter" title="dycove.utils.plotting.ModelPlotter"><code class="xref py py-class docutils literal notranslate"><span class="pre">ModelPlotter</span></code></a> will be used.</p>
+<p>Regardless of how DYCOVE will be used, start by creating a new environment of some sort:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">create</span> <span class="o">-</span><span class="n">n</span> <span class="n">dycove_env</span> <span class="n">python</span><span class="o">=</span><span class="mf">3.13</span>
+</pre></div>
+</div>
 <section id="install-anuga">
 <h2>Install ANUGA<a class="headerlink" href="#install-anuga" title="Link to this heading"></a></h2>
 <p>For DYCOVE with ANUGA, <a class="reference external" href="https://github.com/GeoscienceAustralia/anuga_core">anuga</a> <a class="footnote-reference brackets" href="#id5" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> must be installed.
@@ -98,13 +103,11 @@ The easiest way to install ANUGA is to create a new <code class="docutils litera
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">install</span> <span class="o">-</span><span class="n">c</span> <span class="n">conda</span><span class="o">-</span><span class="n">forge</span> <span class="n">anuga</span> <span class="n">mpi4py</span>
 </pre></div>
 </div>
-<p><strong>Update</strong>: ANUGA is not currently importing with Python 3.12 and is causing Python to crash without an error message.
-For now, use Python 3.10, 3.11, or 3.13, and let us know if it starts working again with 3.12 by responding to the relevant Issue on GitHub.</p>
 </section>
 <section id="install-delft3d-fm">
 <h2>Install Delft3D FM<a class="headerlink" href="#install-delft3d-fm" title="Link to this heading"></a></h2>
 <p>For DYCOVE with Delft3D FM, the <a class="reference external" href="https://oss.deltares.nl/web/delft3dfm">software itself</a> <a class="footnote-reference brackets" href="#id6" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> will of course need to be licensed and installed locally.
-DYCOVE has been tested with Delft3D FM Suite 2021 and 2024, and is known to not work with the 2026 version.
+DYCOVE has been tested with Delft3D FM Suite 2021, 2024, 2026 versions, although 2026 has not been tested on linux.
 From a Python standpoint, it is recommended to create a new environment to install DYCOVE and its dependency <a class="reference external" href="https://github.com/openearth/bmi-python">bmi-python</a>, which provides a Basic Model Interface <a class="footnote-reference brackets" href="#id7" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> between Python and the Delft3D FM software.
 From a dedicated environment, the easiest way to install <code class="docutils literal notranslate"><span class="pre">bmi-python</span></code> is from source:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">github</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">openearth</span><span class="o">/</span><span class="n">bmi</span><span class="o">-</span><span class="n">python</span><span class="o">.</span><span class="n">git</span>
@@ -122,8 +125,7 @@ From a dedicated environment, the easiest way to install <code class="docutils l
 <section id="install-plotting-libraries">
 <h2>Install Plotting Libraries<a class="headerlink" href="#install-plotting-libraries" title="Link to this heading"></a></h2>
 <p>DYCOVE’s <a class="reference internal" href="../_autosummary/dycove.utils.plotting.ModelPlotter.html#dycove.utils.plotting.ModelPlotter" title="dycove.utils.plotting.ModelPlotter"><code class="xref py py-class docutils literal notranslate"><span class="pre">ModelPlotter</span></code></a> is a convenient way to plot outputs.
-The additional dependencies are <a class="reference external" href="https://matplotlib.org/3.2.2/users/installing.html">matplotlib</a>, <a class="reference external" href="https://pypi.org/project/tqdm/">tqdm</a>, and <a class="reference external" href="https://pypi.org/project/ImageIO/">imageio</a>.
-Of course, users will want to have some of these libraries installed whether or not they plan to use <a class="reference internal" href="../_autosummary/dycove.utils.plotting.ModelPlotter.html#dycove.utils.plotting.ModelPlotter" title="dycove.utils.plotting.ModelPlotter"><code class="xref py py-class docutils literal notranslate"><span class="pre">ModelPlotter</span></code></a>.</p>
+The additional dependencies are <a class="reference external" href="https://pypi.org/project/tqdm/">tqdm</a> and <a class="reference external" href="https://pypi.org/project/ImageIO/">imageio</a>.</p>
 </section>
 <section id="installing-dycove">
 <h2>Installing DYCOVE<a class="headerlink" href="#installing-dycove" title="Link to this heading"></a></h2>
@@ -133,6 +135,25 @@ Of course, users will want to have some of these libraries installed whether or 
 <span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">e</span> <span class="o">.</span>
 </pre></div>
 </div>
+<p>To install with the <a class="reference internal" href="../_autosummary/dycove.utils.plotting.ModelPlotter.html#dycove.utils.plotting.ModelPlotter" title="dycove.utils.plotting.ModelPlotter"><code class="xref py py-class docutils literal notranslate"><span class="pre">ModelPlotter</span></code></a> dependencies:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">e</span> <span class="o">.</span><span class="p">[</span><span class="n">plot</span><span class="p">]</span>
+</pre></div>
+</div>
+</section>
+<section id="testing-dycove">
+<h2>Testing DYCOVE<a class="headerlink" href="#testing-dycove" title="Link to this heading"></a></h2>
+<p>DYCOVE includes a suite of unit and integration tests.
+A typical user may have no need to run these tests, but anyone who plans to make changes to the code should do so.
+Tests can be run by navigating to the <code class="docutils literal notranslate"><span class="pre">tests</span></code> folder and running the following from your dedicated DFM or ANUGA environment:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>run_tests.py<span class="w"> </span>anuga
+</pre></div>
+</div>
+<p>DFM users would swap out <code class="docutils literal notranslate"><span class="pre">anuga</span></code> for <code class="docutils literal notranslate"><span class="pre">dfm</span></code>.</p>
+<p>The unit tests are model agnostic, but the integration tests depend on a working installation of one of the two backends.
+The integration tests use a simple 2 x 8 cell domain with stepped elevation and a simple enough boundary water level signal that allows us to anticipate exactly the colonization and mortality that should occur in each cell.
+We also test the growth module, which is independent of hydrodynamics.
+Lastly, in <code class="docutils literal notranslate"><span class="pre">test_coupling.py</span></code> we show that the vegetation arrays are being pushed to the backend model correctly and received back from the model as well.
+We ensure that vegetation is imparting an additional drag force on the flow that is not present without vegetation.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading"></a></h2>

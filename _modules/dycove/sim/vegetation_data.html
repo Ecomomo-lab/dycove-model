@@ -82,7 +82,9 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">fields</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">get_type_hints</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dycove.utils.simulation_reporting</span><span class="w"> </span><span class="kn">import</span> <span class="n">Reporter</span>
+
+<span class="n">r</span> <span class="o">=</span> <span class="n">Reporter</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="VegetationAttributes">
@@ -106,11 +108,11 @@
 <span class="sd">    Parameters (General)</span>
 <span class="sd">    --------------------</span>
 <span class="sd">    age_max : int</span>
-<span class="sd">        Maximum plant age (in years).</span>
+<span class="sd">        LEGACY, NOT ACTUALLY USED. Maximum plant age (in years).</span>
 <span class="sd">    nls : int</span>
 <span class="sd">        Number of life stages.</span>
 <span class="sd">    fraction_0 : float</span>
-<span class="sd">        Initial colonization fraction (0–1).</span>
+<span class="sd">        Initial colonization fraction (0-1).</span>
 <span class="sd">    stemht_0 : float</span>
 <span class="sd">        Initial stem height (m).</span>
 <span class="sd">    rootlength_0 : float</span>
@@ -172,7 +174,6 @@
 <span class="sd">        Linear growth rate of root length per life stage (computed in :meth:`__post_init__`).</span>
 <span class="sd">    """</span>
 
-    <span class="n">age_max</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">nls</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">fraction_0</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">stemht_0</span><span class="p">:</span> <span class="nb">float</span>
@@ -198,7 +199,9 @@
     <span class="n">uproot_no_mort</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
     <span class="n">uproot_all_mort</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
     <span class="n">stemht_winter_max</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
-    
+
+    <span class="n">age_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
     <span class="n">ht_growth_rates</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">diam_growth_rates</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">root_growth_rates</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -209,8 +212,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">compute_growth_rates</span><span class="p">()</span>
 
         <span class="c1"># Check validity of inputs</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">validate_input_list_lengths</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">validate_mortality_limits</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">input_validation</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="VegetationAttributes.compute_growth_rates">
@@ -257,9 +259,18 @@
         <span class="p">}</span>
     
 
-<div class="viewcode-block" id="VegetationAttributes.validate_input_list_lengths">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.validate_input_list_lengths">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">validate_input_list_lengths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">input_validation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">check_input_list_lengths</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">check_mortality_limits</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">check_fraction_0</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">check_initial_vs_max</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">check_growth_season_ets</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">check_colonization_window</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="VegetationAttributes.check_input_list_lengths">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.check_input_list_lengths">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_input_list_lengths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" Check all list fields have length == nls """</span>
         <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
             <span class="n">val</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
@@ -268,23 +279,90 @@
                     <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"One of more life stage attributes have length </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="si">}</span><span class="s2">, but nls == </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nls</span><span class="si">}</span><span class="s2">. "</span>
                            <span class="s2">"Check that the number of life stage dictionaries in the input .json file equals "</span>
                            <span class="s2">"the number of life stages 'nls'."</span><span class="p">)</span>
+                    <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
 
+
                 
-<div class="viewcode-block" id="VegetationAttributes.validate_mortality_limits">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.validate_mortality_limits">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">validate_mortality_limits</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="viewcode-block" id="VegetationAttributes.check_mortality_limits">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.check_mortality_limits">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_mortality_limits</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" Check &lt;stressor&gt;_no_mort &lt; &lt;stressor&gt;_all_mort for each stressor """</span>
         <span class="n">zero_mort_fields</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'_no_mort'</span><span class="p">)}</span>
         <span class="k">for</span> <span class="n">zero_field</span> <span class="ow">in</span> <span class="n">zero_mort_fields</span><span class="p">:</span>
             <span class="n">all_field</span> <span class="o">=</span> <span class="n">zero_field</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'_no_mort'</span><span class="p">,</span> <span class="s1">'_all_mort'</span><span class="p">)</span>
             <span class="n">zero_vals</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">zero_field</span><span class="p">)</span>
             <span class="n">all_vals</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">all_field</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">zero</span><span class="p">,</span> <span class="n">all_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">zero_vals</span><span class="p">,</span> <span class="n">all_vals</span><span class="p">)):</span>
-                <span class="k">if</span> <span class="n">zero</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">zero</span> <span class="o">&gt;=</span> <span class="n">all_</span><span class="p">:</span>
-                    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">zero_field</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]' (= </span><span class="si">{</span><span class="n">zero</span><span class="si">}</span><span class="s2">) must be &lt; '</span><span class="si">{</span><span class="n">all_field</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]' (= </span><span class="si">{</span><span class="n">all_</span><span class="si">}</span><span class="s2">) "</span>
-                        <span class="sa">f</span><span class="s2">"or equal to 0 (disabled)"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">zero_val</span><span class="p">,</span> <span class="n">all_val</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">zero_vals</span><span class="p">,</span> <span class="n">all_vals</span><span class="p">)):</span>
+                <span class="k">if</span> <span class="n">zero_val</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">zero_val</span> <span class="o">&gt;=</span> <span class="n">all_val</span><span class="p">:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">zero_field</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]' (= </span><span class="si">{</span><span class="n">zero_val</span><span class="si">}</span><span class="s2">) must be &lt; '</span><span class="si">{</span><span class="n">all_field</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]' (= </span><span class="si">{</span><span class="n">all_val</span><span class="si">}</span><span class="s2">) or == 0 (disabled)"</span><span class="p">)</span>
+                    <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="VegetationAttributes.check_fraction_0">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.check_fraction_0">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_fraction_0</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Initial fraction must be &gt; 0 and &lt;= 1 """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">fraction_0</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'fraction_0' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">fraction_0</span><span class="si">}</span><span class="s2">) must be &gt; 0 and &lt;= to 1."</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="VegetationAttributes.check_initial_vs_max">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.check_initial_vs_max">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_initial_vs_max</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Each initial shoot value must be &lt; every corresponding max value for all life stages """</span>
+        <span class="n">quantity_pairs</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"stemht_0"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"stemht_max"</span><span class="p">],</span>
+            <span class="s2">"rootlength_0"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"rootlength_max"</span><span class="p">],</span>
+            <span class="s2">"stemdiam_0"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"stemdiam_max"</span><span class="p">],</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">name_0</span><span class="p">,</span> <span class="n">name_max</span> <span class="ow">in</span> <span class="n">quantity_pairs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">q_0</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name_0</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">max_name</span> <span class="ow">in</span> <span class="n">name_max</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">q_max</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_name</span><span class="p">)):</span>
+                    <span class="k">if</span> <span class="n">q_0</span> <span class="o">&gt;</span> <span class="n">q_max</span><span class="p">:</span>
+                        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">name_0</span><span class="si">}</span><span class="s2">' (= </span><span class="si">{</span><span class="n">q_0</span><span class="si">}</span><span class="s2">) must be &lt;= '</span><span class="si">{</span><span class="n">max_name</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]' (= </span><span class="si">{</span><span class="n">q_max</span><span class="si">}</span><span class="s2">) for all life stages."</span>
+                        <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="VegetationAttributes.check_growth_season_ets">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.check_growth_season_ets">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_growth_season_ets</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" end_growth_ets &gt; start_growth_ets, and winter_ets &gt;= end_growth_ets """</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_growth_ets</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'end_growth_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span><span class="si">}</span><span class="s2">) must be &gt; 'start_growth_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">start_growth_ets</span><span class="si">}</span><span class="s2">)."</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">winter_ets</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'winter_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">winter_ets</span><span class="si">}</span><span class="s2">) must be &gt;= 'end_growth_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span><span class="si">}</span><span class="s2">)."</span>
+        <span class="k">if</span> <span class="n">msg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="VegetationAttributes.check_colonization_window">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegetationAttributes.html#dycove.sim.vegetation_data.VegetationAttributes.check_colonization_window">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_colonization_window</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" start_col &lt; end_col, start_col &lt; end_growth, end_col &lt;= end_growth """</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_col_ets</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'start_col_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">start_col_ets</span><span class="si">}</span><span class="s2">) must be greater than 1 (one hydro step must run before colonization)."</span>     
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_col_ets</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_col_ets</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'end_col_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">end_col_ets</span><span class="si">}</span><span class="s2">) must be &gt; 'start_col_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">start_col_ets</span><span class="si">}</span><span class="s2">)."</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_col_ets</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'start_col_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">start_col_ets</span><span class="si">}</span><span class="s2">) must be &lt; 'end_growth_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span><span class="si">}</span><span class="s2">)."</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_col_ets</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"'end_col_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">end_col_ets</span><span class="si">}</span><span class="s2">) must be &lt;= 'end_growth_ets' (= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">end_growth_ets</span><span class="si">}</span><span class="s2">)."</span>
+        <span class="k">if</span> <span class="n">msg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
 </div>
 
 
@@ -307,10 +385,12 @@
 <span class="sd">        Cohort ID number.</span>
 <span class="sd">    n_ets : int</span>
 <span class="sd">        Number of ETS the cohort has experienced.</span>
+<span class="sd">    cell_idx : numpy.ndarray</span>
+<span class="sd">        Grid cell indices where vegetation fractions are present.</span>
 <span class="sd">    fraction : numpy.ndarray</span>
-<span class="sd">        Vegetation fractional cover per cell (0–1).</span>
+<span class="sd">        Vegetation fractional cover per cell (0-1).</span>
 <span class="sd">    density : float</span>
-<span class="sd">        Stem density (stems/m²).</span>
+<span class="sd">        Stem density (stems/m^2).</span>
 <span class="sd">    diameter, height, rootlength : float</span>
 <span class="sd">        Plant geometry (m).</span>
 <span class="sd">    lifestage : int</span>
@@ -330,7 +410,8 @@
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">cohort_id</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">n_ets</span><span class="p">:</span> <span class="nb">int</span>
-    <span class="n">fraction</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">cell_idx</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">fraction</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>  <span class="c1"># shape equivalent to cell_idx</span>
     <span class="n">density</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">height</span><span class="p">:</span> <span class="nb">float</span>
@@ -339,19 +420,29 @@
     <span class="n">lifestage_year</span><span class="p">:</span> <span class="nb">int</span>
 
     <span class="c1"># Tracking mortality causes; potential = between 0 and 1, based on stressor not veg fraction</span>
-    <span class="n">potential_mort_flood</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">potential_mort_desic</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">potential_mort_uproot</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">potential_mort_burial</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">potential_mort_scour</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">potential_mort_flood</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># shape equivalent to number of grid cells</span>
+    <span class="n">potential_mort_desic</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># shape equivalent to number of grid cells</span>
+    <span class="n">potential_mort_uproot</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># shape equivalent to number of grid cells</span>
+    <span class="n">potential_mort_burial</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># shape equivalent to cell_idx</span>
+    <span class="n">potential_mort_scour</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># shape equivalent to cell_idx</span>
 
     <span class="c1"># Tracking mortality causes; applied = (veg fraction) * (potential mortality)</span>
-    <span class="n">applied_mort_flood</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">applied_mort_desic</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">applied_mort_uproot</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">applied_mort_burial</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">applied_mort_scour</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">applied_mort_total</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+    <span class="n">applied_mort_flood</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># shape equivalent to cell_idx</span>
+    <span class="n">applied_mort_desic</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># shape equivalent to cell_idx</span>
+    <span class="n">applied_mort_uproot</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># shape equivalent to cell_idx</span>
+    <span class="n">applied_mort_burial</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># shape equivalent to cell_idx</span>
+    <span class="n">applied_mort_scour</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># shape equivalent to cell_idx</span>
+    <span class="n">applied_mort_total</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>   <span class="c1"># shape equivalent to cell_idx</span>
+
+
+<div class="viewcode-block" id="VegCohort.cell_subset_to_full_grid">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.vegetation_data.VegCohort.html#dycove.sim.vegetation_data.VegCohort.cell_subset_to_full_grid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">cell_subset_to_full_grid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arr</span><span class="p">,</span> <span class="n">n_cells</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Expand array of occupied-cells to the full domain """</span>
+        <span class="n">full</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_cells</span><span class="p">,</span> <span class="n">fill</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">arr</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="n">full</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">cell_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">arr</span>
+        <span class="k">return</span> <span class="n">full</span></div>
+</div>
 
 </pre></div>
 

@@ -14,9 +14,14 @@
    .. autosummary::
    
       ~VegetationAttributes.__init__
+      ~VegetationAttributes.check_colonization_window
+      ~VegetationAttributes.check_fraction_0
+      ~VegetationAttributes.check_growth_season_ets
+      ~VegetationAttributes.check_initial_vs_max
+      ~VegetationAttributes.check_input_list_lengths
+      ~VegetationAttributes.check_mortality_limits
       ~VegetationAttributes.compute_growth_rates
-      ~VegetationAttributes.validate_input_list_lengths
-      ~VegetationAttributes.validate_mortality_limits
+      ~VegetationAttributes.input_validation
    
    
 

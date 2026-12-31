@@ -81,6 +81,7 @@
 <span class="c1">###############################################################</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">traceback</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
@@ -155,6 +156,7 @@
 <span class="sd">            Determines interpretation of ``sim_time``.</span>
 <span class="sd">        n_ets : int, optional</span>
 <span class="sd">            Number of ecological time steps per vegetation year. Default is 14.</span>
+<span class="sd">            Must be divisible by save_frequency.</span>
 <span class="sd">        veg_interval : int, optional</span>
 <span class="sd">            Time interval in seconds between vegetation updates.</span>
 <span class="sd">            Default is 43200 (12 hours).</span>
@@ -169,15 +171,16 @@
 <span class="sd">            it is computed automatically.</span>
 <span class="sd">        save_frequency : int, optional</span>
 <span class="sd">            Integer defining an output "skip" interval, e.g., 2 means skip every </span>
-<span class="sd">            other ETS when writing output files. Default is 1 (no skip). Currently,</span>
-<span class="sd">            only `1` and `2` are supported.</span>
+<span class="sd">            other ETS when writing output files. Default is 1 (no skip). Must be a </span>
+<span class="sd">            factor of ``n_ets``.</span>
 <span class="sd">        save_mortality : bool, optional</span>
 <span class="sd">            Flag for saving mortality fractions with vegetation output.</span>
 <span class="sd">        """</span>
 
         <span class="n">eco_args</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"n_ets"</span><span class="p">:</span> <span class="p">(</span><span class="n">n_ets</span><span class="p">,</span> <span class="mi">14</span><span class="p">),</span>  <span class="c1"># actual vs. default arguments</span>
                     <span class="s2">"veg_interval"</span><span class="p">:</span> <span class="p">(</span><span class="n">veg_interval</span><span class="p">,</span> <span class="mi">43200</span><span class="p">),</span>
-                    <span class="s2">"ecofac"</span><span class="p">:</span> <span class="p">(</span><span class="n">ecofac</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="s2">"ecofac"</span><span class="p">:</span> <span class="p">(</span><span class="n">ecofac</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+                    <span class="s2">"save_freq"</span><span class="p">:</span> <span class="p">(</span><span class="n">save_frequency</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
                     <span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">verify_eco_args</span><span class="p">(</span><span class="n">eco_args</span><span class="p">)</span>
 
@@ -210,7 +213,7 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">run_simulation_without_vegetation</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">save_simulation_metadata</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">save_eco_sim_metadata</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">run_simulation_with_vegetation</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">finalize_simulation</span><span class="p">()</span></div>
@@ -221,25 +224,31 @@
         <span class="n">non_default_inputs</span> <span class="o">=</span> <span class="p">[</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">values</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">inputs</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
         <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">non_default_inputs</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"No vegetation object was specified for this simulation but one or more "</span>
-                   <span class="s2">"vegetation-related inputs to run_simulation() were given non-default "</span>
-                   <span class="s2">"values. If the intent was to run a non-vegetation simulation, please "</span>
-                   <span class="s2">"leave vegetation-related inputs as their default values."</span><span class="p">)</span>
+                   <span class="s2">"vegetation-related inputs to run_simulation() (n_ets, veg_interval, "</span>
+                   <span class="s2">"ecofac, and/or save_frequency) were given non-default values. If the "</span>
+                   <span class="s2">"intent was to run a non-vegetation simulation, please leave vegetation-"</span>
+                   <span class="s2">"related inputs as their default values."</span><span class="p">)</span>
             <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>   
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">inputs</span><span class="p">[</span><span class="s2">"n_ets"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">%</span> <span class="n">inputs</span><span class="p">[</span><span class="s2">"save_freq"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Argument save_frequency must be a factor of n_ets so that outputs are "</span>
+                   <span class="s2">"saved at the same ETS every ecological year."</span><span class="p">)</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         
 
     <span class="k">def</span><span class="w"> </span><span class="nf">run_simulation_without_vegetation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">hts</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">n_hydro_steps</span><span class="p">):</span>
             <span class="n">r</span><span class="o">.</span><span class="n">print_runtime_updates</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="n">hts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">hydro_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">veg_interval</span><span class="p">)</span>  <span class="c1"># run a big step</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">hydro_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">hydro_simstep_interval</span><span class="p">)</span>  <span class="c1"># run a big step</span>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">run_simulation_with_vegetation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">vts</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">n_veg_steps</span><span class="p">):</span>
             <span class="n">r</span><span class="o">.</span><span class="n">print_runtime_updates</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="n">vts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">veg_coupler</span><span class="o">.</span><span class="n">update_vegetation</span><span class="p">(</span><span class="n">vts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hydrostats</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">eco_hydro_loop</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">n_hydro_substeps</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="o">.</span><span class="n">hydro_interval</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">veg_coupler</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hydrostats</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">save_vegetation_step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">simstate</span><span class="p">,</span> <span class="n">vts</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="HydroSimulationBase.eco_hydro_loop">
@@ -255,7 +264,7 @@
         <span class="c1"># Add empty placeholders for hydro stats like hmin, vmax, etc</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hydrostats</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 
-        <span class="c1"># Get bed level before hydro loop (right now is irrelevent if mor=0)</span>
+        <span class="c1"># Get bed level before hydro loop (irrelevent if mor=0)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hydrostats</span><span class="o">.</span><span class="n">bedlevel_0</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_elevation</span><span class="p">()</span>
 
         <span class="c1"># Run inner loop of smaller hydrodynamic intervals</span>
@@ -264,7 +273,7 @@
             <span class="n">velocity</span><span class="p">,</span> <span class="n">depth</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_velocity_and_depth</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">hydrostats</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">hts</span><span class="p">,</span> <span class="n">velocity</span><span class="p">,</span> <span class="n">depth</span><span class="p">)</span>
 
-        <span class="c1"># Get bed level changes (right now is irrelevent if mor=0)</span>
+        <span class="c1"># Get bed level changes (irrelevent if mor=0)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hydrostats</span><span class="o">.</span><span class="n">bedlevel_f</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">get_elevation</span><span class="p">()</span></div>
 
 
@@ -281,6 +290,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">finalize_simulation</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
         <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="s2">"Merging outputs, cleaning up, and finalizing simulation..."</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">map_merge</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">reconcile_vegetation_output</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">engine</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
         <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="s2">"Simulation complete!"</span><span class="p">)</span></div>
@@ -310,7 +320,12 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">mpi4py</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPI</span>
 
-        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+        <span class="k">except</span> <span class="ne">ModuleNotFoundError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">name</span> <span class="o">!=</span> <span class="s2">"mpi4py"</span><span class="p">:</span>
+                <span class="k">raise</span>  <span class="c1"># in case there's another error aside from not being installed</span>
+
+            <span class="c1"># Fall back to serial mode</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="s2">"mpi4py library not detected, running simulation in serial mode."</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">comm</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">=</span> <span class="mi">0</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">numprocs</span> <span class="o">=</span> <span class="mi">1</span>
@@ -340,6 +355,61 @@
 
 
     <span class="c1"># --------------------------------------------------------</span>
+    <span class="c1"># Common vegetation file merge methods</span>
+    <span class="c1"># --------------------------------------------------------  </span>
+
+<div class="viewcode-block" id="HydroEngineBase.merge_parallel_veg">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.merge_parallel_veg">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">veg_output_dir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Merge rank-local DYCOVE vegetation files into a global file.</span>
+
+<span class="sd">        This method bridges output handling from outputs.py with the merge method</span>
+<span class="sd">        of the specific model engine.</span>
+<span class="sd">        """</span>
+        
+        <span class="bp">self</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># for Pylance...</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">run_vegetation_file_merge</span><span class="p">(</span><span class="n">veg_output_dir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Parallel vegetation file merge failed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="c1"># Share the error with all ranks</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">comm</span><span class="o">.</span><span class="n">bcast</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">error</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="HydroEngineBase.remove_proc_files">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.remove_proc_files">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_proc_files</span><span class="p">(</span><span class="n">proc_files</span><span class="p">,</span> <span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Remove/unlink parallel files after merging is complete. """</span>
+        <span class="k">for</span> <span class="n">proc_file</span> <span class="ow">in</span> <span class="n">proc_files</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">proc_file</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="n">missing_ok</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not remove </span><span class="si">{</span><span class="n">proc_file</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span></div>
+
+
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_proc_dirs</span><span class="p">(</span><span class="n">n_procs</span><span class="p">,</span> <span class="n">veg_dir</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">p_rank</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_procs</span><span class="p">):</span>
+            <span class="n">veg_proc_dir</span> <span class="o">=</span> <span class="n">veg_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"proc</span><span class="si">{</span><span class="n">p_rank</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">veg_proc_dir</span><span class="o">.</span><span class="n">rmdir</span><span class="p">()</span>
+            <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not remove directory </span><span class="si">{</span><span class="n">veg_proc_dir</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"WARNING"</span><span class="p">)</span>
+
+
+    <span class="c1"># --------------------------------------------------------</span>
     <span class="c1"># Abstract methods</span>
     <span class="c1"># --------------------------------------------------------    </span>
 
@@ -363,15 +433,19 @@
         <span class="k">pass</span></div>
 
 
-    <span class="c1"># def prepare_output_reconciliation(self):</span>
-    <span class="c1">#     """Prepare engine-specific outputs before global output reconciliation."""</span>
-    <span class="c1">#     pass</span>
+<div class="viewcode-block" id="HydroEngineBase.map_merge">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.map_merge">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">map_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Merge map files of hydro/morpho model. """</span>
+        <span class="k">pass</span></div>
+
 
 <div class="viewcode-block" id="HydroEngineBase.cleanup">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.cleanup">[docs]</a>
     <span class="nd">@abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">""" Clean up resources. """</span>
+<span class="w">        </span><span class="sd">""" Clean up resources and remove parallel files. """</span>
         <span class="k">pass</span></div>
 
 
@@ -392,12 +466,20 @@
 <span class="sd">        """</span>
         <span class="k">pass</span></div>
 
-    
+
 <div class="viewcode-block" id="HydroEngineBase.get_cell_count">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.get_cell_count">[docs]</a>
     <span class="nd">@abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_cell_count</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">""" Return number of active grid cells in the model. """</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="HydroEngineBase.get_cell_xy_coords">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.get_cell_xy_coords">[docs]</a>
+    <span class="nd">@abstractmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_cell_xy_coords</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">""" Return arrays of x and y coordinates at cell centers. """</span>
         <span class="k">pass</span></div>
 
 
@@ -443,18 +525,25 @@
         <span class="k">pass</span></div>
 
 
-<div class="viewcode-block" id="HydroEngineBase.merge_parallel_veg">
-<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.merge_parallel_veg">[docs]</a>
+<div class="viewcode-block" id="HydroEngineBase.run_vegetation_file_merge">
+<a class="viewcode-back" href="../../../_autosummary/dycove.sim.base.HydroEngineBase.html#dycove.sim.base.HydroEngineBase.run_vegetation_file_merge">[docs]</a>
     <span class="nd">@abstractmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">merge_parallel_veg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_vegetation_file_merge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outputdir</span><span class="p">,</span> <span class="n">file_index</span><span class="p">,</span> <span class="n">save_as_netcdf</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" </span>
 <span class="sd">        Merge vegetation output files across MPI subdomains into single files. </span>
-<span class="sd">        </span>
-<span class="sd">        Arguments come from OutputManager in outputs.py.</span>
 <span class="sd">        """</span>
         <span class="k">pass</span></div>
 </div>
 
+
+    <span class="c1"># @abstractmethod</span>
+    <span class="c1"># def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):</span>
+    <span class="c1">#     """ </span>
+    <span class="c1">#     Merge vegetation output files across MPI subdomains into single files. </span>
+        
+    <span class="c1">#     Arguments come from OutputManager in outputs.py.</span>
+    <span class="c1">#     """</span>
+    <span class="c1">#     pass</span>
 </pre></div>
 
            </div>

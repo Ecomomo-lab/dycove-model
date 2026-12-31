@@ -98,7 +98,7 @@
 <h1>dycove.sim.vegetation.VegetationSpecies<a class="headerlink" href="#dycove-sim-vegetation-vegetationspecies" title="Link to this heading"></a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">dycove.sim.vegetation.</span></span><span class="sig-name descname"><span class="pre">VegetationSpecies</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_veg_filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_frac</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'random'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">dycove.sim.vegetation.</span></span><span class="sig-name descname"><span class="pre">VegetationSpecies</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_veg_filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_frac</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'random'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed_polygon_csv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies" title="Link to this definition"></a></dt>
 <dd><p>A single vegetation species. Can (and will) handle multiple cohorts of the species.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -110,12 +110,14 @@
 <li><p><strong>rand_seed_method</strong> (<em>str</em>) – Options are ‘random’ or ‘deterministic’. If rand_seed_frac is between 0 and 1,
 ‘deterministic’ will use a seed to evaluate the SAME set of cells for each colonization,
 whereas ‘random’ will be truly random each time.</p></li>
+<li><p><strong>seed_polygon_csv</strong> (<em>str</em><em> or </em><em>Path</em>) – Path to CSV file containing polygon vertex coordinates defining region for limiting
+colonization.</p></li>
 </ul>
 </dd>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_veg_filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_frac</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'random'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.__init__" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_veg_filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_frac</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rand_seed_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'random'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed_polygon_csv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.__init__" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <p class="rubric">Methods</p>
@@ -127,19 +129,19 @@ whereas ‘random’ will be truly random each time.</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.apply_mortality" title="dycove.sim.vegetation.VegetationSpecies.apply_mortality"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apply_mortality</span></code></a>()</p></td>
 <td><p>Multiply potential mortality by vegetation fractions to determine actual mortality.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.colonization" title="dycove.sim.vegetation.VegetationSpecies.colonization"><code class="xref py py-obj docutils literal notranslate"><span class="pre">colonization</span></code></a>(ets, min_depths, max_depths, fl_dr)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.colonization" title="dycove.sim.vegetation.VegetationSpecies.colonization"><code class="xref py py-obj docutils literal notranslate"><span class="pre">colonization</span></code></a>(ets, min_depths, max_depths, ...)</p></td>
 <td><p>Colonize a <a class="reference internal" href="dycove.sim.vegetation_data.VegCohort.html#dycove.sim.vegetation_data.VegCohort" title="dycove.sim.vegetation_data.VegCohort"><code class="xref py py-class docutils literal notranslate"><span class="pre">VegCohort</span></code></a> by adding a new fraction to cells.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.compute_new_fraction" title="dycove.sim.vegetation.VegetationSpecies.compute_new_fraction"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_new_fraction</span></code></a>(existing_cohorts, ...)</p></td>
-<td><p>Compute a new cohort’s fractional cover based on available space.</p></td>
+<td><p>Compute a new cohort's fractional cover based on available space.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.compute_veg_model_quantities" title="dycove.sim.vegetation.VegetationSpecies.compute_veg_model_quantities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_veg_model_quantities</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.compute_veg_model_quantities" title="dycove.sim.vegetation.VegetationSpecies.compute_veg_model_quantities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_veg_model_quantities</span></code></a>(n_cells)</p></td>
 <td><p>Function to compute weighted area averages of model vegetation variables.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.create_seed_fraction_mask" title="dycove.sim.vegetation.VegetationSpecies.create_seed_fraction_mask"><code class="xref py py-obj docutils literal notranslate"><span class="pre">create_seed_fraction_mask</span></code></a>(array_len)</p></td>
 <td><p>Create a mask based on random seeding</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_potential_inds</span></code>(dry_cell_arr, fld_cell_arr)</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_wetdry_idx</span></code>(dry_cell_arr, fld_cell_arr)</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_drag</span></code>()</p></td>
@@ -160,8 +162,8 @@ whereas ‘random’ will be truly random each time.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.mortality_morphodynamic" title="dycove.sim.vegetation.VegetationSpecies.mortality_morphodynamic"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mortality_morphodynamic</span></code></a>(bl_diff[, ...])</p></td>
 <td><p>Compute linear mortality functions for each morphodynamic stressor (if activated).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_old_cohorts</span></code>(list_of_inds)</p></td>
-<td><p></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.read_verify_csv" title="dycove.sim.vegetation.VegetationSpecies.read_verify_csv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_verify_csv</span></code></a>(csv_file)</p></td>
+<td><p>Read polygon CSV and return inside a list to match up with MultipleVegetationSpecies if necessary.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.root_growth" title="dycove.sim.vegetation.VegetationSpecies.root_growth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">root_growth</span></code></a>(ets)</p></td>
 <td><p>Computes root length based on growth functions in VegAttributes.</p></td>
@@ -173,7 +175,7 @@ whereas ‘random’ will be truly random each time.</p></li>
 <td><p>Computes stem height based on growth functions in VegAttributes.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.update_lifestage_and_stemdensity" title="dycove.sim.vegetation.VegetationSpecies.update_lifestage_and_stemdensity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_lifestage_and_stemdensity</span></code></a>()</p></td>
-<td><p>Function to be called at the end of every eco year.</p></td>
+<td><p>Function to be called at the end of every eco year (at ETS == 1, actually).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies.update_n_cohort_ets" title="dycove.sim.vegetation.VegetationSpecies.update_n_cohort_ets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_n_cohort_ets</span></code></a>()</p></td>
 <td><p>Advance the number of ETS each cohort has lived by one.</p></td>
@@ -189,7 +191,7 @@ whereas ‘random’ will be truly random each time.</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies.colonization">
-<span class="sig-name descname"><span class="pre">colonization</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fl_dr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">combined_cohorts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.colonization"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.colonization" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">colonization</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fl_dr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_xy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">combined_cohorts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.colonization"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.colonization" title="Link to this definition"></a></dt>
 <dd><p>Colonize a <a class="reference internal" href="dycove.sim.vegetation_data.VegCohort.html#dycove.sim.vegetation_data.VegCohort" title="dycove.sim.vegetation_data.VegCohort"><code class="xref py py-class docutils literal notranslate"><span class="pre">VegCohort</span></code></a> by adding a new
 fraction to cells.</p>
 <p>This method only adds new fractions. Effective stem diameters and heights are
@@ -198,12 +200,13 @@ computed elsewhere.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>ets</strong> (<em>int</em>) – Current ecological timestep within current ecological year.</p></li>
-<li><p><strong>min_depths</strong> (<em>numpy.ndarray</em>) – Array of minimum water depths [m] at each cell over the previous period.</p></li>
-<li><p><strong>max_depths</strong> (<em>numpy.ndarray</em>) – Array of maximum water depths [m] at each cell over the previous period.</p></li>
+<li><p><strong>min_depths</strong> (<em>numpy.ndarray</em>) – Array of minimum water depths [m] at each grid cell over the previous period.</p></li>
+<li><p><strong>max_depths</strong> (<em>numpy.ndarray</em>) – Array of maximum water depths [m] at each grid cell over the previous period.</p></li>
 <li><p><strong>fl_dr</strong> (<em>float</em>) – Wet/dry threshold [m]; passed from constants.py).</p></li>
 <li><p><strong>combined_cohorts</strong> (<em>list</em><em> of </em><a class="reference internal" href="#dycove.sim.vegetation.VegetationSpecies" title="dycove.sim.vegetation.VegetationSpecies"><em>VegetationSpecies</em></a><em> or </em><em>None</em><em>, </em><em>optional</em>) – Relevant only if multiple species are present. Provides information about
 other species occupying space in cells. See colonization method of
 <a class="reference internal" href="dycove.sim.vegetation.MultipleVegetationSpecies.html#dycove.sim.vegetation.MultipleVegetationSpecies" title="dycove.sim.vegetation.MultipleVegetationSpecies"><code class="xref py py-class docutils literal notranslate"><span class="pre">MultipleVegetationSpecies</span></code></a> for the use-case.</p></li>
+<li><p><strong>cell_xy</strong> (<em>numpy.ndarray</em>) – Array of x, y coordinate pairs for computing polygon seed mask inds.</p></li>
 </ul>
 </dd>
 </dl>
@@ -211,13 +214,23 @@ other species occupying space in cells. See colonization method of
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies.compute_new_fraction">
-<span class="sig-name descname"><span class="pre">compute_new_fraction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">existing_cohorts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inds2colonize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.compute_new_fraction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.compute_new_fraction" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">compute_new_fraction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">existing_cohorts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inds2colonize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cells</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.compute_new_fraction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.compute_new_fraction" title="Link to this definition"></a></dt>
 <dd><p>Compute a new cohort’s fractional cover based on available space.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><ul class="simple">
+<li><p><strong>cell_idx</strong> (<em>numpy.ndarray</em>) – 1-D array of grid cell indices with nonzero new fraction.</p></li>
+<li><p><strong>new_fraction</strong> (<em>numpy.ndarray</em>) – 1-D array of positive new fractions corresponding to <code class="docutils literal notranslate"><span class="pre">cell_idx</span></code>.</p></li>
+<li><p><strong>n_cells</strong> (<em>int</em>) – Number of model grid cells.</p></li>
+</ul>
+</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies.compute_veg_model_quantities">
-<span class="sig-name descname"><span class="pre">compute_veg_model_quantities</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.compute_veg_model_quantities" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">compute_veg_model_quantities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.compute_veg_model_quantities" title="Link to this definition"></a></dt>
 <dd><p>Function to compute weighted area averages of model vegetation variables.</p>
 <p>Handles the various fractions that are tracked within each grid cell.</p>
 <p>This function works the same no matter the number of species, and so it is shared
@@ -306,6 +319,12 @@ bl_diff will be passed as zero-difference arrays, and scour/burial will be set t
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies.read_verify_csv">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">read_verify_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">csv_file</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.read_verify_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.read_verify_csv" title="Link to this definition"></a></dt>
+<dd><p>Read polygon CSV and return inside a list to match up with MultipleVegetationSpecies if necessary.</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies.root_growth">
 <span class="sig-name descname"><span class="pre">root_growth</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ets</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.root_growth"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.root_growth" title="Link to this definition"></a></dt>
 <dd><p>Computes root length based on growth functions in VegAttributes.</p>
@@ -326,8 +345,9 @@ bl_diff will be passed as zero-difference arrays, and scour/burial will be set t
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.vegetation.VegetationSpecies.update_lifestage_and_stemdensity">
 <span class="sig-name descname"><span class="pre">update_lifestage_and_stemdensity</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/vegetation.html#VegetationSpecies.update_lifestage_and_stemdensity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.vegetation.VegetationSpecies.update_lifestage_and_stemdensity" title="Link to this definition"></a></dt>
-<dd><p>Function to be called at the end of every eco year.</p>
+<dd><p>Function to be called at the end of every eco year (at ETS == 1, actually).</p>
 <p>Updates the life stage and the year within the life stage for each cohort.</p>
+<p>Removes old cohorts.</p>
 <p>Stem density update is done here because it only depends on eco year and does not
 change during the year.</p>
 </dd></dl>

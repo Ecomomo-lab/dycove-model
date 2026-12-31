@@ -366,13 +366,16 @@ time scales, including conversions between them.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.compute_ecofac" title="dycove.sim.simulation_data.SimulationTimeState.compute_ecofac"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_ecofac</span></code></a>()</p></td>
 <td><p>Determine ecological acceleration factor, prioritizing: model morfac &gt; input value &gt; derived value.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_step_counts</span></code>()</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_hydro_simstep_interval</span></code>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.compute_time_conversions" title="dycove.sim.simulation_data.SimulationTimeState.compute_time_conversions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_time_conversions</span></code></a>()</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_step_counts</span></code>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.compute_time_conversions" title="dycove.sim.simulation_data.SimulationTimeState.compute_time_conversions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_time_conversions</span></code></a>()</p></td>
 <td><p>Convert between hydrodynamic days and eco-morphodynamic years.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_ets</span></code>()</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_ets</span></code>()</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -443,7 +446,10 @@ time scales, including conversions between them.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.n_hydro_steps" title="dycove.sim.simulation_data.SimulationTimeState.n_hydro_steps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">n_hydro_steps</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.hydrotime_date" title="dycove.sim.simulation_data.SimulationTimeState.hydrotime_date"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hydrotime_date</span></code></a></p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">hydro_simstep_interval</span></code></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.hydrotime_date" title="dycove.sim.simulation_data.SimulationTimeState.hydrotime_date"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hydrotime_date</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>

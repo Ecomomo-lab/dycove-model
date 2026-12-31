@@ -19,7 +19,9 @@
       ~DFMEngine.cleanup
       ~DFMEngine.configure_library_paths
       ~DFMEngine.get_cell_count
+      ~DFMEngine.get_cell_xy_coords
       ~DFMEngine.get_elevation
+      ~DFMEngine.get_file_list
       ~DFMEngine.get_merged_map_cell_order
       ~DFMEngine.get_morfac
       ~DFMEngine.get_owned_global_cell_ids
@@ -29,10 +31,13 @@
       ~DFMEngine.get_windows_paths
       ~DFMEngine.initialize
       ~DFMEngine.is_parallel
+      ~DFMEngine.map_merge
       ~DFMEngine.merge_parallel_cohort_file
       ~DFMEngine.merge_parallel_veg
       ~DFMEngine.open_bmi_wrappers
       ~DFMEngine.partition_mapping
+      ~DFMEngine.remove_parallel_files
+      ~DFMEngine.remove_proc_dirs
       ~DFMEngine.remove_proc_files
       ~DFMEngine.run_dfm_mapmerge
       ~DFMEngine.run_vegetation_file_merge

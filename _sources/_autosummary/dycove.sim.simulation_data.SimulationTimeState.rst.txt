@@ -17,6 +17,7 @@
       ~SimulationTimeState.advance_time
       ~SimulationTimeState.compute_days_per_year
       ~SimulationTimeState.compute_ecofac
+      ~SimulationTimeState.compute_hydro_simstep_interval
       ~SimulationTimeState.compute_step_counts
       ~SimulationTimeState.compute_time_conversions
       ~SimulationTimeState.update_ets
@@ -50,6 +51,7 @@
       ~SimulationTimeState.n_veg_steps
       ~SimulationTimeState.n_hydro_substeps
       ~SimulationTimeState.n_hydro_steps
+      ~SimulationTimeState.hydro_simstep_interval
       ~SimulationTimeState.hydrotime_date
    
    

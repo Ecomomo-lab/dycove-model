@@ -106,7 +106,7 @@ the hydrodynamic engine and vegetation model at each ecological timestep.</p>
 <p>Vegetation object (<code class="docutils literal notranslate"><span class="pre">self.veg</span></code>) may be an instance of
 <a class="reference internal" href="dycove.sim.vegetation.VegetationSpecies.html#dycove.sim.vegetation.VegetationSpecies" title="dycove.sim.vegetation.VegetationSpecies"><code class="xref py py-class docutils literal notranslate"><span class="pre">VegetationSpecies</span></code></a> or
 <a class="reference internal" href="dycove.sim.vegetation.MultipleVegetationSpecies.html#dycove.sim.vegetation.MultipleVegetationSpecies" title="dycove.sim.vegetation.MultipleVegetationSpecies"><code class="xref py py-class docutils literal notranslate"><span class="pre">MultipleVegetationSpecies</span></code></a>. If it is the latter,
-the methods in <a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.update" title="dycove.sim.coupler.VegetationCoupler.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">update()</span></code></a> are
+the methods in <code class="xref py py-meth docutils literal notranslate"><span class="pre">update()</span></code> are
 distrubuted to each individual species under the methods of
 <a class="reference internal" href="dycove.sim.vegetation.MultipleVegetationSpecies.html#dycove.sim.vegetation.MultipleVegetationSpecies" title="dycove.sim.vegetation.MultipleVegetationSpecies"><code class="xref py py-class docutils literal notranslate"><span class="pre">MultipleVegetationSpecies</span></code></a>.</p>
 <dl class="py method">
@@ -123,23 +123,26 @@ distrubuted to each individual species under the methods of
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.apply_growth" title="dycove.sim.coupler.VegetationCoupler.apply_growth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apply_growth</span></code></a>(simstate)</p></td>
 <td><p>Apply precomputed growth rates for stem height, diameter, and root depth.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.compute_mortality" title="dycove.sim.coupler.VegetationCoupler.compute_mortality"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_mortality</span></code></a>(hydrostats)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.compute_mortality" title="dycove.sim.coupler.VegetationCoupler.compute_mortality"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_mortality</span></code></a>(hydro)</p></td>
 <td><p>Compute mortality based on hydrodynamic statistics.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities" title="dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_veg_model_quantities</span></code></a>()</p></td>
-<td><p>Compute vegetation quantities (stem density, diameter, height), to be pushed to hydro model as single values at each grid cell</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities" title="dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_veg_model_quantities</span></code></a>(hydro)</p></td>
+<td><p>Compute vegetation quantities (stem density, diameter, height), to be pushed to hydro model as single values at each grid cell.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.do_colonization" title="dycove.sim.coupler.VegetationCoupler.do_colonization"><code class="xref py py-obj docutils literal notranslate"><span class="pre">do_colonization</span></code></a>(simstate, hydro)</p></td>
 <td><p>Compute colonization based on hydrodynamic conditions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.lifestage_update" title="dycove.sim.coupler.VegetationCoupler.lifestage_update"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lifestage_update</span></code></a>(simstate)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.ets_and_lifestage_update" title="dycove.sim.coupler.VegetationCoupler.ets_and_lifestage_update"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ets_and_lifestage_update</span></code></a>(simstate)</p></td>
 <td><p>Update ETS and eco_year counter, then update vegetation life stage and stem density if we started a new eco year.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.push_veg_to_hydro" title="dycove.sim.coupler.VegetationCoupler.push_veg_to_hydro"><code class="xref py py-obj docutils literal notranslate"><span class="pre">push_veg_to_hydro</span></code></a>()</p></td>
 <td><p>Inject updated vegetation properties into hydrodynamic model arrays.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.update" title="dycove.sim.coupler.VegetationCoupler.update"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update</span></code></a>(simstate, hydro)</p></td>
-<td><p>Advance vegetation by one eco timestep.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.save_vegetation" title="dycove.sim.coupler.VegetationCoupler.save_vegetation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_vegetation</span></code></a>(simstate, output_manager)</p></td>
+<td><p>Pass to OutputManager to save vegetation state.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.coupler.VegetationCoupler.update_vegetation" title="dycove.sim.coupler.VegetationCoupler.update_vegetation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_vegetation</span></code></a>(i, simstate, hydro, ...)</p></td>
+<td><p>Delegate vegetation methods.</p></td>
 </tr>
 </tbody>
 </table>
@@ -151,15 +154,15 @@ distrubuted to each individual species under the methods of
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.coupler.VegetationCoupler.compute_mortality">
-<span class="sig-name descname"><span class="pre">compute_mortality</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hydrostats</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.compute_mortality"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.compute_mortality" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">compute_mortality</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hydro</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.compute_mortality"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.compute_mortality" title="Link to this definition"></a></dt>
 <dd><p>Compute mortality based on hydrodynamic statistics.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities">
-<span class="sig-name descname"><span class="pre">compute_veg_model_quantities</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.compute_veg_model_quantities"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">compute_veg_model_quantities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hydro</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.compute_veg_model_quantities"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.compute_veg_model_quantities" title="Link to this definition"></a></dt>
 <dd><p>Compute vegetation quantities (stem density, diameter, height), to be pushed to
-hydro model as single values at each grid cell</p>
+hydro model as single values at each grid cell.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -169,8 +172,8 @@ hydro model as single values at each grid cell</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="dycove.sim.coupler.VegetationCoupler.lifestage_update">
-<span class="sig-name descname"><span class="pre">lifestage_update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simstate</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.lifestage_update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.lifestage_update" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="dycove.sim.coupler.VegetationCoupler.ets_and_lifestage_update">
+<span class="sig-name descname"><span class="pre">ets_and_lifestage_update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simstate</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.ets_and_lifestage_update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.ets_and_lifestage_update" title="Link to this definition"></a></dt>
 <dd><p>Update ETS and eco_year counter, then update vegetation life stage and stem density
 if we started a new eco year.</p>
 </dd></dl>
@@ -185,11 +188,17 @@ colonization, total mortality, or absence on this subdomain).</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="dycove.sim.coupler.VegetationCoupler.update">
-<span class="sig-name descname"><span class="pre">update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simstate</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hydro</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.update" title="Link to this definition"></a></dt>
-<dd><p>Advance vegetation by one eco timestep.</p>
-<p>These are all the steps that need to be performed within one ecological
-time step.</p>
+<dt class="sig sig-object py" id="dycove.sim.coupler.VegetationCoupler.save_vegetation">
+<span class="sig-name descname"><span class="pre">save_vegetation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simstate</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_manager</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.save_vegetation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.save_vegetation" title="Link to this definition"></a></dt>
+<dd><p>Pass to OutputManager to save vegetation state.</p>
+<p>Brought this in here so that only one vegetation line is called from run_simulation(),
+has its own method so that update_vegetation() stays clean.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="dycove.sim.coupler.VegetationCoupler.update_vegetation">
+<span class="sig-name descname"><span class="pre">update_vegetation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">i</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">simstate</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hydro</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_manager</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/coupler.html#VegetationCoupler.update_vegetation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.coupler.VegetationCoupler.update_vegetation" title="Link to this definition"></a></dt>
+<dd><p>Delegate vegetation methods.</p>
 </dd></dl>
 
 </dd></dl>
