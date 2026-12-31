@@ -6,10 +6,11 @@ r = Reporter()
 
 class MduConfig:
 
-    def __init__(self, mdu_path, model_dir, veg=None):
+    def __init__(self, mdu_path, model_dir, veg, parallel):
         self.mdu_path = mdu_path
         self.model_dir = model_dir
         self.veg = veg
+        self.parallel = parallel
 
         self.mdu_vars = {}
         self.mdu_lines = []
@@ -113,6 +114,13 @@ class MduConfig:
         assert self.veg is not None  # for Pylance...
 
         if self.mdu_vars["ExtForceFile"] == "":
+            if self.parallel:
+                msg = ("For parallel DFM runs, a FlowFM.ext file (or whatever the model name is) must be specified "
+                       "in the .mdu file at line 'ExtForceFile'. If the file exists in the 'dflowfm' directory, it "
+                       "must be blank.")
+                r.report(msg, level="ERROR")
+                raise ValueError(msg)
+            
             self.mdu_modified = True
 
             # Get name of model/file based on name of "new" .ext file
@@ -124,7 +132,7 @@ class MduConfig:
                        "purposeful that no boundaries were specified for this model, then this method must be "
                        "updated: please get in touch with us or create an Issue on GitHub.")
                 r.report(msg, level="ERROR")
-                raise NameError(msg)
+                raise ValueError(msg)
 
             self.mdu_vars["ExtForceFile"] = replacement
 
@@ -156,9 +164,17 @@ class MduConfig:
 
         veg_block_present = any(line.strip().startswith("[veg]") for line in self.mdu_lines)
         if not veg_block_present:
+            if self.parallel:
+                msg = ("For parallel DFM runs with vegetation, a [veg] block must be added to the bottom of the "
+                       ".mdu file. See example .mdu file in examples/DFM/tide_channel_parallel/ or docstring of "
+                       "`DFM_mdu_config.MduConfig.add_veg_module_to_mdu()`.")
+                r.report(msg, level="ERROR")
+                raise ValueError(msg)
+
+            self.mdu_modified = True
+            
             drag = self.veg.get_drag()
             veg_model_num = 2 if self.veg.mor == 1 else 1
-            self.mdu_modified = True
 
             self.mdu_lines.append("")
             self.mdu_lines.extend([

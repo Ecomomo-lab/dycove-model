@@ -124,10 +124,16 @@ class AnugaEngine(HydroEngineBase):
         self.barrier()
 
 
-    def cleanup(self):
+    def map_merge(self):
         if self.is_parallel():
-            self.domain.sww_merge(delete_old=True)
-            #self.finalize()  # don't think we need this explicitly
+            # Don't remove pll sww files yet because they are needed for vegetation file merging
+            self.domain.sww_merge(delete_old=False)
+
+
+    def cleanup(self):
+        # Remove pll sww files
+        if self.is_parallel() and self.rank == 0:
+            self.remove_parallel_files()
 
 
     def get_refdate(self):
@@ -139,6 +145,11 @@ class AnugaEngine(HydroEngineBase):
         return len(self.get_elevation())
 
 
+    def get_cell_xy_coords(self):
+        # Return arrays of x and y coordinates at cell centers
+        return self.domain.get_centroid_coordinates()
+
+    
     def get_elevation(self):
         return self.domain.quantities["elevation"].centroid_values
 
@@ -182,118 +193,123 @@ class AnugaEngine(HydroEngineBase):
     # merge_parallel_veg
     # --------------------------------------------------------
 
-    def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
-        """
-        Merge rank-local DYCOVE vegetation files into a global file.
+    # def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
+    #     """ Abstracted to base.py """
 
-        Uses ANUGA's internal global-local mapping dictionaries to mimic
-        the merge process.
-        """
-        
-        self.barrier()
-        error = None
+    def run_vegetation_file_merge(self, veg_output_dir, file_index, save_as_netcdf):
 
-        if self.rank == 0:
-            try:
-                self.run_vegetation_file_merge(outputdir, file_index, save_as_netcdf)
-            except Exception as exc:
-                r.report(traceback.format_exc(), level="ERROR")
-                error = (
-                    f"Parallel vegetation file merge failed: {type(exc).__name__}: {exc}"
-                )
+        sww_file_list = self.get_sww_file_list()
 
-        error = self.comm.bcast(error, root=0)
-        if error is not None:
-            raise RuntimeError(error)
-
-        
-    def run_vegetation_file_merge(self, outputdir, file_index, save_as_netcdf):
-
-        sww_name = self.domain.get_name()
-        base_name = sww_name[:-2]  # works because my_id == 0 for call to this method
-        sww_dir = Path(self.domain.get_datadir())
-
-        sww_file_list = [f"{sww_dir}/{base_name}_{p}.sww" for p in range(self.numprocs)]
-
-        tri_l2g, tri_full_flag = [], []
+        tris_l2g, tris_full_flag = [], []
         for sww_file in sww_file_list:
-            with xr.open_dataset(sww_file) as sww:
-                tri_l2g.append(sww["tri_l2g"].values)
-                tri_full_flag.append(sww["tri_full_flag"].values)
+            with xr.open_dataset(sww_file, engine="scipy") as sww:
+                tris_l2g.append(sww["tri_l2g"].values)
+                tris_full_flag.append(sww["tri_full_flag"].values)
 
-        n_global = int(max(tri.max() for tri in tri_l2g) + 1)
-
-        f_ids = [np.where(tri_full_flag[p] == 1)[0] for p in range(self.numprocs)]
-        f_gids = [tri_l2g[p][f_ids[p]] for p in range(self.numprocs)]
+        n_global = int(max(tri.max() for tri in tris_l2g) + 1)
 
         proc_files_all = []
+        n_merged, n_skipped = 0, 0
 
         for year in file_index:
             for ets in file_index[year]:
                 for fname in file_index[year][ets]:
 
-                    local_data = []
+                    local_data, ranks = [], []
                     merged_attrs = None
 
-                    for p in range(self.numprocs):
-                        proc_file = outputdir / f"{fname}_proc{p}.nc"
+                    for p_rank in range(self.numprocs):
+                        proc_file = veg_output_dir / f"proc{p_rank}" / f"{fname}_proc{p_rank}.nc"
 
                         if not proc_file.exists():
-                            msg = (f"No individual processor (proc) output files found with name "
-                                   f"'{fname}_proc{p}.nc', but filename was found in the output "
-                                   "index file.")
-                            r.report(msg, level="ERROR")
-                            raise FileNotFoundError(msg)
+                            continue
 
                         with xr.open_dataset(proc_file) as c_sub:
-                            if p == 0:
+                            if merged_attrs is None:
                                 merged_attrs = dict(c_sub.attrs)
 
-                            local_data.append(
-                                {k: v.values for k, v in c_sub.data_vars.items()}
-                            )
+                            local_data.append({k: v.values for k, v in c_sub.data_vars.items()})
 
+                        ranks.append(p_rank)
                         proc_files_all.append(proc_file) 
 
-                    merged = self.merge_local_to_global(
-                        local_data=local_data, 
-                        f_gids=f_gids, 
-                        f_ids=f_ids, 
-                        n_global=n_global
-                    )
+                    if merged_attrs is None:
+                        n_skipped += 1
+                        continue
 
-                    save_as_netcdf(outputdir, fname, merged, saved_attrs=merged_attrs)
+                    merged = self.merge_local_to_global(
+                        local_data,
+                        ranks, 
+                        tris_l2g,
+                        tris_full_flag,
+                    )
+        
+                    # Add n_cells as output attribute for expanding to grid when plotting
+                    merged_attrs["n_cells"] = n_global
+
+                    save_as_netcdf(veg_output_dir, fname, merged, saved_attrs=merged_attrs)
+
+                    n_merged += 1
 
         self.remove_proc_files(proc_files_all)
+        self.remove_proc_dirs(self.numprocs, veg_output_dir)
 
+        r.report(f"Vegetation file merge: {n_merged} cohort files written, "
+                 f"{n_skipped} cohorts had no rank files. ")
+        
 
     @staticmethod
     def merge_local_to_global(local_data: list[dict[str, np.ndarray]],
-                              f_gids: list[np.ndarray],
-                              f_ids: list[np.ndarray],
-                              n_global: int,
+                              ranks: list[int],
+                              tris_l2g: list[np.ndarray],
+                              tris_full_flag: list[np.ndarray],
                               ) -> dict[str, np.ndarray]:
         """
         Merge per-processor local arrays into global arrays using
         local-to-global index mappings.
         """
-        merged: dict[str, np.ndarray] = {}
+        gid_parts = []
+        merged_parts: dict[str, list[np.ndarray]] = {}
 
-        for p, local_vars in enumerate(local_data):
-            for key, values in local_vars.items():
-                if key not in merged:
-                    merged[key] = np.zeros(n_global, dtype=float)
+        for p_vars, p in zip(local_data, ranks):
+            local_idx = np.asarray(p_vars["cell_idx"], dtype=np.int64).reshape(-1)
+            local_idx_real = np.asarray(tris_full_flag[p][local_idx], dtype=bool)  # drop ghost cells
+            gid_parts.append(tris_l2g[p][local_idx[local_idx_real]].astype(np.int64))
 
-                merged[key][f_gids[p]] = values[f_ids[p]]
+            for key, values in p_vars.items():
+                if key == "cell_idx":
+                    continue
+
+                values = np.asarray(values).reshape(-1)
+                if len(values) != len(local_idx):
+                    raise RuntimeError(
+                        f"Processor {p}: variable {key!r} has length {len(values)}, "
+                        f"expected {len(local_idx)} (length of cell_idx)."
+                    )
+                merged_parts.setdefault(key, []).append(values[local_idx_real])
+
+        merged_idx = np.concatenate(gid_parts)
+        order = np.argsort(merged_idx)
+        merged = {"cell_idx": merged_idx[order].astype(np.int32)}
+        for key, parts in merged_parts.items():
+            merged[key] = np.concatenate(parts)[order]
 
         return merged
 
 
-    @staticmethod
-    def remove_proc_files(proc_files):
-        """ Remove/unlink parallel files after merging is complete. """
-        for proc_file in proc_files:
-            try:
-                proc_file.unlink(missing_ok=True)
-            except OSError as exc:
-                r.report(f"Could not remove {proc_file}: {exc}", level="WARNING")
+    def remove_parallel_files(self):
+        sww_file_list = self.get_sww_file_list()
+        self.remove_proc_files(sww_file_list, missing_ok=False)
+
+
+    def get_sww_file_list(self):
+        sww_name = self.domain.get_name()
+        base_name = sww_name[:-2]  # works because my_id == 0 for call to this method
+        sww_dir = Path(self.domain.get_datadir()).resolve()  # absolute file path
+
+        sww_file_list = [sww_dir / f"{base_name}_{p}.sww" for p in range(self.numprocs)]
+        missing = [str(f) for f in sww_file_list if not f.exists()]
+        if missing:
+            raise FileNotFoundError("Missing parallel SWW file(s): " + ", ".join(missing))
+
+        return sww_file_list

@@ -22,36 +22,60 @@ class OutputManager:
         self.engine = engine
         self.veg = engine.veg
         self.veg_dir   = Path(engine.model_dir) / "veg_output"
+        self.veg_proc_dir = self.veg_dir / f"proc{self.engine.rank}"
         self.save_freq = save_freq
         self.save_mort = save_mort
 
         if self.veg:
             self.veg_dir.mkdir(parents=True, exist_ok=True)
-        
+            if self.engine.is_parallel():
+                self.veg_proc_dir.mkdir(parents=True, exist_ok=True)
+
         self.n_cohort_steps = []  # for numbering output files
         self.cohort_index = {}  # nested dict index of output files for each year-ets combo
+
+
+    def save_eco_sim_metadata(self, simstate):
+        """ Save record of ecological time inputs for easier post-processing """
+        sim_dict = {"n_ets": simstate.n_ets,
+                    "veg_interval": simstate.veg_interval,
+                    "ecofac": simstate.ecofac,
+                    "save_frequency": self.save_freq,
+                    "save_mortality": self.save_mort,
+                    }
+        with open(self.veg_dir / self.METADATA_FNAME, "w") as f:
+            json.dump(sim_dict, f)
 
 
     def save_vegetation_step(self, simstate):
         """ Save vegetation cohort state for a given ecological timestep """
         for c in self.veg.cohorts:
 
-            fname_base = f"cohort{c.cohort_id}_{c.n_ets:03d}"
+            if simstate.ets % self.save_freq != 0:
+                continue
+
+            fname_base = f"cohort{c.cohort_id}_{c.n_ets:04d}"
             fname = (fname_base + f"_proc{self.engine.rank}" 
                      if self.engine.is_parallel() 
                      else fname_base
                      )
-            
-            if simstate.ets % self.save_freq == 0:            
-                self.save_netcdf(self.veg_dir, 
+
+            if c.cell_idx.size > 0:  # only write files with nonzero fractions
+                nc_dir = self.veg_proc_dir if self.engine.is_parallel() else self.veg_dir
+                self.save_netcdf(nc_dir, 
                                  fname, 
                                  asdict(c), 
                                  eco_year = simstate.eco_year, 
                                  ets = simstate.ets, 
                                  cohort_id = c.cohort_id,
                                  )
+
+            if self.engine.rank == 0:
                 self.cohort_indexing(fname_base, simstate.eco_year, simstate.ets)
-                self.save_cohort_index()  # saves every step in case of incomplete simulation
+
+        # Doesn't matter if this runs during ETS 1 with no vegetation; will get overwritten
+        if self.engine.rank == 0:
+            self.save_cohort_index()  # saves every step in case of incomplete simulation
 
 
     def cohort_indexing(self, fname_base, year, ets):
@@ -68,18 +92,6 @@ class OutputManager:
         c_index_as_str = {str(key): value for key, value in self.cohort_index.items()}
         with open(self.veg_dir / self.COHORT_INDEX_FNAME, "w") as f:
             json.dump(c_index_as_str, f)
-
-
-    def save_eco_sim_metadata(self, simstate):
-        """ Save record of ecological time inputs for easier post-processing """
-        sim_dict = {"n_ets": simstate.n_ets,
-                    "veg_interval": simstate.veg_interval,
-                    "ecofac": simstate.ecofac,
-                    "save_frequency": self.save_freq,
-                    "save_mortality": self.save_mort,
-                    }
-        with open(self.veg_dir / self.METADATA_FNAME, "w") as f:
-            json.dump(sim_dict, f)
 
             
     def save_netcdf(self,

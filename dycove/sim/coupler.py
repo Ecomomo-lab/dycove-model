@@ -23,35 +23,16 @@ class VegetationCoupler:
         self.veg = engine.veg
 
 
-    def update_vegetation_fractions(self, simstate, hydro):
-        """
-        Compute vegetation growth, colonization, and mortality.
-        """
-        self.apply_growth(simstate)
-        self.do_colonization(simstate, hydro)
-        self.compute_mortality(hydro)
-
-
-    def update_vegetation_simulation(self, simstate):
-        """
-        Advance vegetation by one eco timestep, convert vegetation to format expected 
-        by the model, and push vegetation to the model. 
-        """
-        self.lifestage_update(simstate)
-        self.compute_veg_model_quantities()
+    def update_vegetation(self, i, simstate, hydro, output_manager):
+        """ Delegate vegetation methods. """
+        if i > 0:  # need one hydro step before adding/modifying vegetation
+            self.apply_growth(simstate)
+            self.do_colonization(simstate, hydro)
+            self.compute_mortality(hydro)
+        self.save_vegetation(simstate, output_manager)
+        self.ets_and_lifestage_update(simstate)
+        self.compute_veg_model_quantities(hydro)
         self.push_veg_to_hydro()
-        
-
-
-    def lifestage_update(self, simstate):
-        """
-        Update ETS and eco_year counter, then update vegetation life stage and stem density 
-        if we started a new eco year.
-        """
-        simstate.update_ets()
-        self.veg.update_n_cohort_ets()
-        if simstate.ets == 1:
-            self.veg.update_lifestage_and_stemdensity()
 
 
     def apply_growth(self, simstate):
@@ -63,25 +44,47 @@ class VegetationCoupler:
 
     def do_colonization(self, simstate, hydro):
         """ Compute colonization based on hydrodynamic conditions. """
-        self.veg.colonization(simstate.ets, hydro.h_min, hydro.h_max, hydro.fl_dr)
+        xy_coords = self.engine.get_cell_xy_coords()  # May be needed for seed polygon conversion
+        self.veg.colonization(simstate.ets, hydro.h_min, hydro.h_max, hydro.fl_dr, xy_coords)
 
 
-    def compute_mortality(self, hydrostats):
+    def compute_mortality(self, hydro):
         """ Compute mortality based on hydrodynamic statistics. """
-        hydro_vars  = {"fld_frac"   : hydrostats.flood_frac(),
-                       "dry_frac"   : hydrostats.dry_frac(),
-                       "vel_max"    : hydrostats.v_max_95th(),
+        hydro_vars  = {"fld_frac"   : hydro.flood_frac(),
+                       "dry_frac"   : hydro.dry_frac(),
+                       "vel_max"    : hydro.v_max_95th(),
                        }
-        morpho_vars = {"bl_diff"    : hydrostats.bedlevel_diff}
+        morpho_vars = {"bl_diff"    : hydro.bedlevel_diff}
         self.veg.mortality(hydro_vars, morpho_vars)
 
 
-    def compute_veg_model_quantities(self):
+    def save_vegetation(self, simstate, output_manager):
+        """
+        Pass to OutputManager to save vegetation state.
+
+        Brought this in here so that only one vegetation line is called from run_simulation(),
+        has its own method so that update_vegetation() stays clean.
+        """
+        output_manager.save_vegetation_step(simstate)
+
+
+    def ets_and_lifestage_update(self, simstate):
+        """
+        Update ETS and eco_year counter, then update vegetation life stage and stem density 
+        if we started a new eco year.
+        """
+        simstate.update_ets()
+        self.veg.update_n_cohort_ets()
+        if simstate.ets == 1:
+            self.veg.update_lifestage_and_stemdensity()
+
+
+    def compute_veg_model_quantities(self, hydro):
         """ 
         Compute vegetation quantities (stem density, diameter, height), to be pushed to 
-        hydro model as single values at each grid cell
+        hydro model as single values at each grid cell.
         """
-        self.veg.compute_veg_model_quantities()
+        self.veg.compute_veg_model_quantities(hydro.n_cells)
 
 
     def push_veg_to_hydro(self):

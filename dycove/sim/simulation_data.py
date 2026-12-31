@@ -94,6 +94,7 @@ class SimulationTimeState:
     n_veg_steps: int = field(init=False)
     n_hydro_substeps: int = field(init=False)
     n_hydro_steps: int = field(init=False)
+    hydro_simstep_interval: int = field(init=False)
     hydrotime_date: dt.datetime = field(init=False)
     
 
@@ -113,6 +114,9 @@ class SimulationTimeState:
         
         # Compute step counts for vegetation simulations
         self.n_veg_steps, self.n_hydro_substeps, self.n_hydro_steps = self.compute_step_counts()
+
+        # Compute duration of simulation steps for non-vegetation simulations
+        self.hydro_simstep_interval = self.compute_hydro_simstep_interval()
 
 
     @property
@@ -141,7 +145,7 @@ class SimulationTimeState:
         if self.ecofac is not None:
             if self.morfac and self.morfac != self.ecofac:
                 msg = ("MORFAC mismatch: when morphology is on (.mor file exists), input ecofac must "
-                        "either equal the DFM morfac value or be left as None.")
+                       "either equal the DFM morfac value or be left as None.")
                 r.report(msg, level="ERROR")
                 raise ValueError(msg)
         else:
@@ -158,7 +162,7 @@ class SimulationTimeState:
                 self.ecofac = int(round(ecofac_est))
                 
                 msg = (f"Computed ecofac = {self.ecofac:d}, derived from veg_interval and n_ets "
-                        f"(rounded from {ecofac_est:.3f})")
+                       f"(rounded from {ecofac_est:.3f})")
                 r.report(msg, level="INFO")
             # else: ecofac stays as None
     
@@ -177,13 +181,13 @@ class SimulationTimeState:
             # Don't raise error if morph is on but no veg; default veg_interval/n_ets may not match with morfac/ecofac
             elif self.veg_active:
                 msg = (f"Input parameters (ecofac = {self.ecofac:d}, veg_interval = {self.veg_interval}, "
-                        f"and n_ets = {self.n_ets}) correspond to {self.days_per_year:.2f} days per year. "
-                        "Please check these three inputs for consistency. "
-                        "Note that the ecofac input argument can be left out (None) to have it computed "
-                        "automatically based on veg_interval and n_ets.")
+                       f"and n_ets = {self.n_ets}) correspond to {self.days_per_year:.2f} days per year. "
+                       "Please check these three inputs for consistency. "
+                       "Note that the ecofac input argument can be left out (None) to have it computed "
+                       "automatically based on veg_interval and n_ets.")
                 r.report(msg, level="ERROR")
                 raise ValueError(msg)
-    
+
 
     def compute_time_conversions(self):
         """ Convert between hydrodynamic days and eco-morphodynamic years. """
@@ -220,9 +224,17 @@ class SimulationTimeState:
             n_hydro_substeps = int(self.veg_interval / self.hydro_interval)
         else:
             # Compute step counts for non-vegetation simulations
-            n_hydro_steps = int(self.hydro_sim_days/self.veg_interval*86400.)
+            n_hydro_steps = int(self.hydro_sim_days / self.veg_interval * 86400.)
         return n_veg_steps, n_hydro_substeps, n_hydro_steps
-    
+
+
+    def compute_hydro_simstep_interval(self):
+        if self.veg_active:
+            return 0
+        else:
+            # In case of uneven division with veg_interval, compute actual step duration
+            return int(self.hydro_sim_days * 86400. / self.n_hydro_steps)
+
 
 @dataclass
 class HydrodynamicStats:
@@ -289,12 +301,12 @@ class HydrodynamicStats:
 
     def flood_frac(self) -> np.ndarray:
         # Fraction of time cells were flooded over ets
-        return self.flood_counts/self.n_hydro_substeps
+        return self.flood_counts / self.n_hydro_substeps
     
 
     def dry_frac(self) -> np.ndarray:
         # Fraction of time cells were dry over ets
-        return (self.n_hydro_substeps - self.flood_counts)/self.n_hydro_substeps
+        return (self.n_hydro_substeps - self.flood_counts) / self.n_hydro_substeps
     
 
     def v_max_95th(self) -> np.ndarray:

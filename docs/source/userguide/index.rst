@@ -153,7 +153,9 @@ DYCOVE features a built-in plotting class :class:`~dycove.utils.plotting.ModelPl
 
    plotter.run()
 
-Attributes in the `.nc` file that are 1-D arrays (fractions, mortality fractions) use the same indexing as the underlying mesh, and can be interpolated to 2-D grids using the 1-D ``X`` and ``Y`` arrays in the numerical model output files.
+Attributes in the `.nc` file that are 1-D arrays (e.g., fractions) only contain entries for nonzero values, and so their length is less than the number of cells in the underlying mesh.
+They can be expanded to match the full grid via the ``cell_idx`` attribute, which gives the array indices for each value in the vegetation array.
+Then, the results can be interpolated to 2-D grids using the 1-D ``X`` and ``Y`` arrays in the numerical model output files.
 Users can create an interpolation function directly using :func:`~dycove.utils.plotting.create_nn_interpFunc`.
 This function is created and called as shown in :meth:`~dycove.utils.plotting.ModelPlotter.get_quantity_grids`.
 Loading of vegetation output files is performed in :class:`~dycove.utils.model_loader.BaseMapLoader`, while loading of numerical model outputs occurs in :class:`~dycove.utils.model_loader.ANUGAMapLoader` or :class:`~dycove.utils.model_loader.DFMMapLoader`.
@@ -204,8 +206,8 @@ ANUGA model quantities can be read from the output `.sww` file using the ``xarra
 
 These are 1-D arrays, that can be interpolated using :func:`~dycove.utils.plotting.create_nn_interpFunc` or other tools.
 Note that `stage` and other time-varying quantities have a time axis as the first axis (same with DFM).
-Centroid data is also included in the `.sww` file, but `x` and `y` values at centroids would need to be computed as they are in ``dycove.utils.model_loader.ANUGAMapLoader._load_outputs`` (or ``anuga.utilities.plot_utils._get_centroid_values``).
-Note that DYCOVE vegetation arrays are based on centroids.
+Centroid data is also included in the `.sww` file, but `x` and `y` values at centroids would need to be computed as they are in ``dycove.utils.model_loader.ANUGAMapLoader._load_outputs`` (or via ``anuga.utilities.plot_utils._get_centroid_values``).
+Note that DYCOVE vegetation arrays are based on cell centroids.
 
 Similarly, DFM model centroid quantities can be read from the output `_map.nc` file:
 
@@ -274,11 +276,17 @@ Either way, we need to read in the underlying hydrodynamic model file for interp
            fractions, stem_heights = [], []
            for file in cohort_index[year][ets]:
                c = xr.open_dataset(eco_dir / (file + ".nc"))
-
+               
                # Append to list all data from this ETS
-               fractions.append(c["fraction"])  # each c["fraction"] is an array
-               stem_heights.append(c.attrs["height"])  # each c.attrs["height"] is a scalar
+               # Each c["fraction"] is an array, each c.attrs["height"] is a scalar
+               fractions_full = sparse_to_full(c["fraction"].values, c["cell_idx"].values, len(x_c))
+               
+               fractions.append(fractions_full)
+               stem_heights.append(c.attrs["height"])
 
+           if not fractions:
+               continue  # no cohort files for this ETS
+                     
            # Do weighted average based on vegetation fractions in each cell
            stemht_avg = cell_averaging(fractions, stem_heights)
 
@@ -296,7 +304,20 @@ Either way, we need to read in the underlying hydrodynamic model file for interp
            plt.show()
            plt.close()
 
-
 For each cohort output file, scalar quantities like ``'eco_year'``, ``'height'``, ``'diameter'``, and ``'density'`` are stored as metadata under ``attrs``.
 These can be accessed with ``c.attrs['eco_year']``, etc.
 Array quantities can be accessed directly from the object, like ``c['fraction']``.
+
+
+Running DYCOVE in Parallel
+--------------------------
+
+DYCOVE supports parallel processing for both ANUGA and Delft3D FM.
+Users are encouraged to run the :ref:`Examples <examples>` for the respective numerical models, and read the documentation associated with them.
+
+With DYCOVE-DFM, there is one current note that users should be aware of prior to running.
+The vegetation module within Delft3D FM is activated via a block in the MDU file called ``[veg]``.
+In most DYCOVE simulations, this block is added to the MDU automatically, and the drag coefficient :math:`C_D` that is included in that block is computed automatically.
+However, because domain decomposition (currently) must occur prior to initialization of DYCOVE, this ``[veg]`` block must be added to the MDU file prior to running.
+Likewise, the keyword ``FlowFM.ext`` (or whatever your model name is) must be added to the MDU line ``ExtForceFile``, if it is not there already.
+Both of these necessary additions are already in place in the MDU file in the :ref:`DFM parallel example <tide-channel-dfm-parallel>`.

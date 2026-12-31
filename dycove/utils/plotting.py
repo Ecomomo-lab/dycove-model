@@ -159,7 +159,7 @@ class ModelPlotter:
         Vegetation fractions are plotted by species, rather than by cohort.
     plot_method : str, optional
         ``'interp'`` (default) for nearest-neighbor interpolation to a regular grid, or
-        ``'exact'`` for plotting on the original mesh nodes/cells (must be regular grid). NOT WORKING CURRENTLY.
+        ``'exact'`` (NOT WORKING) for plotting on the original mesh nodes/cells (must be regular grid).
     plot_interp_vars : dict, optional
         Options for interpolating to 2D grid, see keys and details under __init__ below.
     plot_specs : dict, optional
@@ -296,6 +296,8 @@ class ModelPlotter:
         self.delete_static_imgs = delete_static_imgs
         self.save_grids = save_grids
 
+        assert self.plot_method == "interp"
+        
         # Simplify quantity name if "Mortality"
         self.full_quantity_name = self.quantity
         if "Mortality" in self.full_quantity_name.split():
@@ -639,7 +641,7 @@ class ModelPlotter:
             )
         elif len(model_files) > 1:
             raise ValueError(
-                f"Multiple {self.model_type} model files found in {self.modeldir}. "
+                f"Multiple {self.model_type} model files found in {self.modeldir} directory. "
                 f"Please specify which model to use or remove extra files."
         )
         return model_files[0].stem
@@ -649,9 +651,9 @@ class ModelPlotter:
         # Create interpolation function the first time -> quick interpolations for all other time steps
         if self.plot_method == "interp" and self.interp_func is None:
             self.interp_func = self.create_interp_func(map_vars)
-        # Get grid plotting scheme if plotting a regular grid exactly, no interpolation
-        if self.plot_method == "exact" and self.empty_grid is None:
-            self.empty_grid, self.x_idx, self.y_idx = self.get_exact_grid_idx(map_vars)
+        # # Get grid plotting scheme if plotting a regular grid exactly, no interpolation
+        # if self.plot_method == "exact" and self.empty_grid is None:
+        #     self.empty_grid, self.x_idx, self.y_idx = self.get_exact_grid_idx(map_vars)
 
         # For DFM, z_grid should be recomputed every step in case morphology is turned on. For ANUGA, oh well it's fast enough
         z_grid = self.create_grid(map_vars["Bathymetry"]) * self.quantity_units["Bathymetry"][1]
@@ -667,14 +669,25 @@ class ModelPlotter:
         else:
             return z_grid, self.get_hydro_quantity_grids(map_vars)
 
-
+    
     def get_eco_quantity_grids(self, map_vars):
         # Adjust "mortality" key if necessary, from full name to generic name
         if self.quantity == "Mortality":
             map_vars["Mortality"] = map_vars.pop(self.full_quantity_name)
 
         if len(map_vars[self.quantity]) > 0:
+            # Remap output fractions to full grid (need to remap fractions regardless of quantity being plotted)
+            if "Active Cells" in map_vars:
+                map_vars["Fractions"] = [self.subset_to_full(f, inds, len(map_vars["Bathymetry"]))
+                                         for f, inds in zip(map_vars["Fractions"], map_vars["Active Cells"])
+                                         ]
             if self.quantity in ["Fractions", "Mortality"]:
+                # Remap output fractions to full grid (only for mortality)
+                if self.quantity == "Mortality" and "Active Cells" in map_vars:
+                    map_vars[self.quantity] = [self.subset_to_full(m, inds, len(map_vars["Bathymetry"]))
+                                               if len(m) == len(inds) else m
+                                               for m, inds in zip(map_vars[self.quantity], map_vars["Active Cells"])
+                                               ]
                 frac_grid_list = []
                 # --- Plot fractional quantities by species (summation) --- #
                 if self.plot_separate_species:
@@ -744,20 +757,20 @@ class ModelPlotter:
         return interp_func
 
 
-    def get_exact_grid_idx(self, map_vars):
-        # Get number of unique x/y values 
-        x_unique = np.unique(map_vars["X"])
-        y_unique = np.unique(map_vars["Y"])
-        # Get number of rows and columns
-        nx = x_unique.size
-        ny = y_unique.size
-        # Create empty template grid
-        empty_grid = np.full((ny, nx), np.nan)
-        # Map 1-D points to grid indices
-        x_idx = np.searchsorted(x_unique, map_vars["X"])
-        y_idx = np.searchsorted(y_unique, map_vars["Y"])
+    # def get_exact_grid_idx(self, map_vars):
+    #     # Get number of unique x/y values 
+    #     x_unique = np.unique(map_vars["X"])
+    #     y_unique = np.unique(map_vars["Y"])
+    #     # Get number of rows and columns
+    #     nx = x_unique.size
+    #     ny = y_unique.size
+    #     # Create empty template grid
+    #     empty_grid = np.full((ny, nx), np.nan)
+    #     # Map 1-D points to grid indices
+    #     x_idx = np.searchsorted(x_unique, map_vars["X"])
+    #     y_idx = np.searchsorted(y_unique, map_vars["Y"])
 
-        return empty_grid, x_idx, y_idx
+    #     return empty_grid, x_idx, y_idx
     
     
     def create_grid(self, var):
@@ -770,7 +783,7 @@ class ModelPlotter:
             grid[self.y_idx, self.x_idx] = var
         return grid
 
-
+    
     def compute_stem_quantity_grid(self, frac, q):
         if self.quantity == "Stem Density":  # sum_product for "Stem Density"
             veg_data = sum_product(frac, q)
@@ -779,6 +792,14 @@ class ModelPlotter:
         return self.create_grid(veg_data) * self.quantity_units[self.quantity][1]
     
 
+    @staticmethod
+    def subset_to_full(data_arr, idx_arr, n_cells, fill=0.0):
+        """ Expand array of occupied-cells to the full domain """
+        full = np.full(n_cells, fill, dtype=data_arr.dtype)
+        full[idx_arr] = data_arr
+        return full
+
+    
     def plot_quantity(self, base_grid, main_grid):
         # For veg fractions and mortality, or separate species plotting
         if type(main_grid) is list:
