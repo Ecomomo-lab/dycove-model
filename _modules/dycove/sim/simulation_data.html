@@ -204,6 +204,7 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">vegtime_date</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">dt</span><span class="o">.</span><span class="n">datetime</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># for Pylance ...</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">refdate</span> <span class="o">+</span> <span class="n">dt</span><span class="o">.</span><span class="n">timedelta</span><span class="p">(</span><span class="n">seconds</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hydrotime_seconds</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="p">)</span>
 
 
@@ -230,51 +231,57 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">morfac</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">morfac</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="p">:</span>
                 <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"MORFAC mismatch: when morphology is on (.mor file exists), input ecofac must "</span>
-                       <span class="s2">"either equal the DFM morfac value or be left as None."</span><span class="p">)</span>
+                        <span class="s2">"either equal the DFM morfac value or be left as None."</span><span class="p">)</span>
                 <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># Use morfac from model if morphology is on</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">morfac</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Using morfac = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">morfac</span><span class="si">:</span><span class="s2">d</span><span class="si">}</span><span class="s2"> from morphology file as ecofac."</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">morfac</span>
-            <span class="c1"># Otherwise, compute ecofac implied from vegetation coupling times</span>
-            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">:</span>
-                <span class="c1"># Compute ideal (continuous) ecofac</span>
-                <span class="n">ecofac_est</span> <span class="o">=</span> <span class="p">(</span><span class="mi">86400</span> <span class="o">*</span> <span class="mf">365.</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_interval</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_ets</span><span class="p">)</span>
-                <span class="c1"># Round to nearest whole number</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">ecofac_est</span><span class="p">))</span>
-                
-                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Computed ecofac = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="si">:</span><span class="s2">d</span><span class="si">}</span><span class="s2">, derived from veg_interval and n_ets "</span>
-                       <span class="sa">f</span><span class="s2">"(rounded from </span><span class="si">{</span><span class="n">ecofac_est</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">)</span></div>
+            
+        <span class="c1"># Use morfac from model if morphology is on</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">morfac</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Using morfac = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">morfac</span><span class="si">:</span><span class="s2">d</span><span class="si">}</span><span class="s2"> from morphology file as ecofac."</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">morfac</span>
 
-            <span class="c1"># else: ecofac stays as None</span>
+        <span class="c1"># Otherwise, compute ecofac implied from vegetation coupling times</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">:</span>
+            <span class="c1"># Compute ideal (continuous) ecofac</span>
+            <span class="n">ecofac_est</span> <span class="o">=</span> <span class="p">(</span><span class="mi">86400</span> <span class="o">*</span> <span class="mf">365.</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_interval</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_ets</span><span class="p">)</span>
+            <span class="c1"># Round to nearest whole number</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">ecofac_est</span><span class="p">))</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Computed ecofac = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="si">:</span><span class="s2">d</span><span class="si">}</span><span class="s2">, derived from veg_interval and n_ets "</span>
+                    <span class="sa">f</span><span class="s2">"(rounded from </span><span class="si">{</span><span class="n">ecofac_est</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">)</span></div>
+
+        <span class="c1"># else: ecofac stays as None, no eco/morphodynamic time scaling</span>
     
 
 <div class="viewcode-block" id="SimulationTimeState.compute_days_per_year">
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.simulation_data.SimulationTimeState.html#dycove.sim.simulation_data.SimulationTimeState.compute_days_per_year">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">compute_days_per_year</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Compute the implied 'days per year' from ecofac, veg_interval, and n_ets.</span>
+<span class="sd">        With vegetation: implied by ecofac, veg_interval and n_ets, and validated.</span>
+<span class="sd">        Without vegetation: a 365-day morphological year.</span>
+
 <span class="sd">        Validate that the result is reasonable (350-380 days).</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="p">:</span>  <span class="c1"># no ecofac at this point only if veg is not active and no morphology</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="o">=</span> <span class="mf">365.</span>  <span class="c1"># unused</span>
+
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_interval</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_ets</span><span class="p">)</span> <span class="o">/</span> <span class="mf">86400.</span>
             
-            <span class="k">if</span> <span class="mi">350</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="o">&lt;=</span> <span class="mi">380</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"ecofac = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="si">:</span><span class="s2">d</span><span class="si">}</span><span class="s2"> corresponds to </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> days per year, OK."</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">)</span>
-            <span class="c1"># Don't raise error if morph is on but no veg; default veg_interval/n_ets may not match with morfac/ecofac</span>
-            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">veg_active</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="mi">350</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="o">&lt;=</span> <span class="mi">380</span><span class="p">:</span>
                 <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Input parameters (ecofac = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="si">:</span><span class="s2">d</span><span class="si">}</span><span class="s2">, veg_interval = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">veg_interval</span><span class="si">}</span><span class="s2">, "</span>
-                       <span class="sa">f</span><span class="s2">"and n_ets = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_ets</span><span class="si">}</span><span class="s2">) correspond to </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> days per year. "</span>
-                       <span class="s2">"Please check these three inputs for consistency. "</span>
-                       <span class="s2">"Note that the ecofac input argument can be left out (None) to have it computed "</span>
-                       <span class="s2">"automatically based on veg_interval and n_ets."</span><span class="p">)</span>
+                        <span class="sa">f</span><span class="s2">"and n_ets = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_ets</span><span class="si">}</span><span class="s2">) correspond to </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> days per year. "</span>
+                        <span class="s2">"Please check these three inputs for consistency. "</span>
+                        <span class="s2">"Note that the ecofac input argument can be left out (None) to have it computed "</span>
+                        <span class="s2">"automatically based on veg_interval and n_ets."</span><span class="p">)</span>
                 <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"ecofac = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="si">:</span><span class="s2">d</span><span class="si">}</span><span class="s2"> corresponds to </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> days per year, OK."</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">)</span>
+        
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="o">=</span> <span class="mf">365.</span></div>
 
 
 
@@ -282,22 +289,21 @@
 <a class="viewcode-back" href="../../../_autosummary/dycove.sim.simulation_data.SimulationTimeState.html#dycove.sim.simulation_data.SimulationTimeState.compute_time_conversions">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">compute_time_conversions</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">""" Convert between hydrodynamic days and eco-morphodynamic years. """</span>
-        <span class="n">veg_sim_years</span> <span class="o">=</span> <span class="mf">0.</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sim_time_unit</span> <span class="o">==</span> <span class="s1">'hydrodynamic days'</span><span class="p">:</span>
             <span class="n">hydro_sim_days</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sim_time</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="p">:</span>
-                <span class="n">veg_sim_years</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sim_time</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span>
+            <span class="n">veg_sim_years</span> <span class="o">=</span> <span class="n">hydro_sim_days</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span> <span class="k">else</span> <span class="mf">0.</span>
+        
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">sim_time_unit</span> <span class="o">==</span> <span class="s1">'eco-morphodynamic years'</span><span class="p">:</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="p">:</span>
-                <span class="n">veg_sim_years</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sim_time</span>
-                <span class="n">hydro_sim_days</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sim_time</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span>
-            <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span><span class="p">:</span>
                 <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"No vegetation object was specified for this simulation and morphology "</span>
                        <span class="s2">"is not active/available, but sim_time_unit == 'eco-morphodynamic years'. "</span>
                        <span class="s2">"Either rerun the simulation using sim_time_unit == 'hydrodynamic days', "</span>
                        <span class="s2">"activate morphology/MORFAC, or add a vegetation object."</span><span class="p">)</span>
                 <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>   
+            <span class="n">veg_sim_years</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sim_time</span>
+            <span class="n">hydro_sim_days</span> <span class="o">=</span> <span class="n">veg_sim_years</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">days_per_year</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">ecofac</span>
+
         <span class="k">else</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Invalid sim_time_unit: '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">sim_time_unit</span><span class="si">}</span><span class="s2">'. Must be 'hydrodynamic days' or 'eco-morphodynamic years'."</span>
             <span class="n">r</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s2">"ERROR"</span><span class="p">)</span>

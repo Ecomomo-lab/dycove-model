@@ -361,7 +361,7 @@ time scales, including conversions between them.</p>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.compute_days_per_year" title="dycove.sim.simulation_data.SimulationTimeState.compute_days_per_year"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_days_per_year</span></code></a>()</p></td>
-<td><p>Compute the implied 'days per year' from ecofac, veg_interval, and n_ets.</p></td>
+<td><p>With vegetation: implied by ecofac, veg_interval and n_ets, and validated.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#dycove.sim.simulation_data.SimulationTimeState.compute_ecofac" title="dycove.sim.simulation_data.SimulationTimeState.compute_ecofac"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_ecofac</span></code></a>()</p></td>
 <td><p>Determine ecological acceleration factor, prioritizing: model morfac &gt; input value &gt; derived value.</p></td>
@@ -463,8 +463,9 @@ time scales, including conversions between them.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="dycove.sim.simulation_data.SimulationTimeState.compute_days_per_year">
 <span class="sig-name descname"><span class="pre">compute_days_per_year</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/dycove/sim/simulation_data.html#SimulationTimeState.compute_days_per_year"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dycove.sim.simulation_data.SimulationTimeState.compute_days_per_year" title="Link to this definition"></a></dt>
-<dd><p>Compute the implied ‘days per year’ from ecofac, veg_interval, and n_ets.
-Validate that the result is reasonable (350-380 days).</p>
+<dd><p>With vegetation: implied by ecofac, veg_interval and n_ets, and validated.
+Without vegetation: a 365-day morphological year.</p>
+<p>Validate that the result is reasonable (350-380 days).</p>
 </dd></dl>
 
 <dl class="py method">
