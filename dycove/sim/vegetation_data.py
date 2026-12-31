@@ -28,7 +28,7 @@ class VegetationAttributes:
     Parameters (General)
     --------------------
     age_max : int
-        Maximum plant age (in years).
+        LEGACY, NOT ACTUALLY USED. Maximum plant age (in years).
     nls : int
         Number of life stages.
     fraction_0 : float
@@ -94,7 +94,6 @@ class VegetationAttributes:
         Linear growth rate of root length per life stage (computed in :meth:`__post_init__`).
     """
 
-    age_max: int
     nls: int
     fraction_0: float
     stemht_0: float
@@ -120,7 +119,9 @@ class VegetationAttributes:
     uproot_no_mort: list[float]
     uproot_all_mort: list[float]
     stemht_winter_max: list[float]
-    
+
+    age_max: int | None = None
+
     ht_growth_rates: list[float] = field(init=False)
     diam_growth_rates: list[float] = field(init=False)
     root_growth_rates: list[float] = field(init=False)
@@ -133,7 +134,7 @@ class VegetationAttributes:
         # Check validity of inputs
         self.input_validation()
 
-                
+
     def compute_growth_rates(self):
         """
         Compute seasonal linear growth rates for each life stage.
@@ -204,9 +205,9 @@ class VegetationAttributes:
             all_field = zero_field.replace('_no_mort', '_all_mort')
             zero_vals = getattr(self, zero_field)
             all_vals = getattr(self, all_field)
-            for i, (zero, all_) in enumerate(zip(zero_vals, all_vals)):
-                if zero != 0 and zero >= all_:
-                    msg = (f"'{zero_field}[{i}]' (= {zero}) must be < '{all_field}[{i}]' (= {all_}) or == 0 (disabled)")
+            for i, (zero_val, all_val) in enumerate(zip(zero_vals, all_vals)):
+                if zero_val != 0 and zero_val >= all_val:
+                    msg = (f"'{zero_field}[{i}]' (= {zero_val}) must be < '{all_field}[{i}]' (= {all_val}) or == 0 (disabled)")
                     r.report(msg, level="ERROR")
                     raise ValueError(msg)
 
@@ -262,7 +263,7 @@ class VegetationAttributes:
         if msg is not None:
             r.report(msg, level="ERROR")
             raise ValueError(msg)
-    
+
 
 @dataclass
 class VegCohort:
@@ -280,6 +281,8 @@ class VegCohort:
         Cohort ID number.
     n_ets : int
         Number of ETS the cohort has experienced.
+    cell_idx : numpy.ndarray
+        Grid cell indices where vegetation fractions are present.
     fraction : numpy.ndarray
         Vegetation fractional cover per cell (0-1).
     density : float
@@ -303,7 +306,8 @@ class VegCohort:
     name: str
     cohort_id: int
     n_ets: int
-    fraction: np.ndarray
+    cell_idx: np.ndarray
+    fraction: np.ndarray  # shape equivalent to cell_idx
     density: float
     diameter: float
     height: float
@@ -312,16 +316,23 @@ class VegCohort:
     lifestage_year: int
 
     # Tracking mortality causes; potential = between 0 and 1, based on stressor not veg fraction
-    potential_mort_flood: np.ndarray | None = None
-    potential_mort_desic: np.ndarray | None = None
-    potential_mort_uproot: np.ndarray | None = None
-    potential_mort_burial: np.ndarray | None = None
-    potential_mort_scour: np.ndarray | None = None
+    potential_mort_flood: np.ndarray | None = None   # shape equivalent to number of grid cells
+    potential_mort_desic: np.ndarray | None = None   # shape equivalent to number of grid cells
+    potential_mort_uproot: np.ndarray | None = None  # shape equivalent to number of grid cells
+    potential_mort_burial: np.ndarray | None = None  # shape equivalent to cell_idx
+    potential_mort_scour: np.ndarray | None = None   # shape equivalent to cell_idx
 
     # Tracking mortality causes; applied = (veg fraction) * (potential mortality)
-    applied_mort_flood: np.ndarray | None = None
-    applied_mort_desic: np.ndarray | None = None
-    applied_mort_uproot: np.ndarray | None = None
-    applied_mort_burial: np.ndarray | None = None
-    applied_mort_scour: np.ndarray | None = None
-    applied_mort_total: np.ndarray | None = None
+    applied_mort_flood: np.ndarray | None = None   # shape equivalent to cell_idx
+    applied_mort_desic: np.ndarray | None = None   # shape equivalent to cell_idx
+    applied_mort_uproot: np.ndarray | None = None  # shape equivalent to cell_idx
+    applied_mort_burial: np.ndarray | None = None  # shape equivalent to cell_idx
+    applied_mort_scour: np.ndarray | None = None   # shape equivalent to cell_idx
+    applied_mort_total: np.ndarray | None = None   # shape equivalent to cell_idx
+
+
+    def cell_subset_to_full_grid(self, arr, n_cells, fill=0.0):
+        """ Expand array of occupied-cells to the full domain """
+        full = np.full(n_cells, fill, dtype=arr.dtype)
+        full[self.cell_idx] = arr
+        return full

@@ -193,9 +193,9 @@ class Baptist_operator(_OperatorBase):
         vdiam = self.veg_diameter.centroid_values
         vdens = self.veg_density.centroid_values
 
-        self.a1 = self.bed_friction**-2   # First lumped coefficient
-        self.a2 = vdiam*vdens/(2*self.g)  # Second lumped coefficient
-        self.a3 = np.sqrt(self.g)/self.K     # Third lumped coefficient
+        self.a1 = 1 / self.bed_friction**2   # First lumped coefficient
+        self.a2 = vdiam*vdens / (2 * self.g)  # Second lumped coefficient
+        self.a3 = np.sqrt(self.g) / self.K     # Third lumped coefficient
 
 
     def update_quantities(self, inds):
@@ -216,15 +216,20 @@ class Baptist_operator(_OperatorBase):
             qcell_w = np.sqrt(xmom_w**2 + ymom_w**2)
 
             # Calculate Chezy
-            Cv_w = (1./np.sqrt(a1_w + a2_w*self.Cd*np.minimum(depth_w, hv_w)) 
-                    + self.a3*np.log(np.maximum(depth_w, hv_w)/hv_w))
+            Cv_w = (1. / np.sqrt(a1_w + a2_w * self.Cd * np.minimum(depth_w, hv_w)) 
+                    + self.a3 * np.log(np.maximum(depth_w, hv_w) / hv_w))
 
             # Compute friction slope
-            Sf_x = self.g*xmom_w*qcell_w/(Cv_w**2*depth_w**2 + 1e-6)
-            Sf_y = self.g*ymom_w*qcell_w/(Cv_w**2*depth_w**2 + 1e-6)
+            Sf_x = self.g * xmom_w * qcell_w / (Cv_w**2 * depth_w**2 + 1e-6)
+            Sf_y = self.g * ymom_w * qcell_w / (Cv_w**2 * depth_w**2 + 1e-6)
 
-            self.xmom_c[inds] = xmom_w - Sf_x*self.dt
-            self.ymom_c[inds] = ymom_w - Sf_y*self.dt
+            # Compute reduction in momentum, not to exceed current value
+            xmom_loss = np.minimum(np.abs(Sf_x * self.dt), np.abs(xmom_w))
+            ymom_loss = np.minimum(np.abs(Sf_y * self.dt), np.abs(ymom_w))
+
+            # Subtract momentum loss from current momentum arrays
+            self.xmom_c[inds] = xmom_w - xmom_loss * np.sign(xmom_w)
+            self.ymom_c[inds] = ymom_w - ymom_loss * np.sign(ymom_w)
 
 
     def parallel_safe(self):

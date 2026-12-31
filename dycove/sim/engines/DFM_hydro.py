@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 import numpy as np
 import xarray as xr
+import subprocess
 
 from dycove.sim.base import HydroSimulationBase, HydroEngineBase
 from dycove.sim.engines.DFM_mdu_config import MduConfig
@@ -104,15 +105,16 @@ class DFMEngine(HydroEngineBase):
 
         self.BMIWrapper = _import_bmi()
 
-        self.mdu_path     = mdu_path  # location of MDU file that contains model directions/inputs
-        self.model_dir    = mdu_path.parent  # model directory containing MDU and other model files
-        self.config_path  = config_path  # location of config file used for running DFM using dimr
+        self.mdu_path    = mdu_path  # location of MDU file that contains model directions/inputs
+        self.model_dir   = mdu_path.parent  # model directory containing MDU and other model files
+        self.config_path = config_path  # location of config file used for running DFM using dimr
+        self.output_dir = self.model_dir / "output"  # location of DFM map outputs, created by DFM
 
         self.veg = vegetation
 
         self.open_bmi_wrappers()
-
-        self.mdu_config = MduConfig(self.mdu_path, self.model_dir, veg=self.veg)
+            
+        self.mdu_config = MduConfig(self.mdu_path, self.model_dir, self.veg, self.is_parallel())
 
 
     def configure_library_paths(self):
@@ -192,7 +194,7 @@ class DFMEngine(HydroEngineBase):
 
     def open_bmi_wrappers(self):
         """ Create BMI wrapper objects for DFM and DIMR """
-        # BMI wrapper object that interacts with the actual numerical model (e.g., getting and setting variables)
+        # BMI wrapper object that interacts with numerical model (e.g., getting and setting variables)
         self.dflowfm = self.BMIWrapper(engine=str(self.dflowfm_path), configfile=str(self.mdu_path))
         # BMI wrapper object that handles the deployment of the model executables
         self.dimr = self.BMIWrapper(engine=str(self.dimr_path), configfile=str(self.config_path))
@@ -216,18 +218,35 @@ class DFMEngine(HydroEngineBase):
         self.dimr.update(seconds)
 
 
+    def map_merge(self):
+        if self.is_parallel():
+            self.run_dfm_mapmerge()
+
+
     def cleanup(self):
+        # Remove pll map files
+        if self.is_parallel() and self.rank == 0:
+            self.remove_parallel_files()
         self.dimr.finalize()
 
 
+    def get_refdate(self):
+        # This input has a line in the MDU file, but most other models probably don't care what the date is 
+        # and we can just hardcode the date
+        refdatestr = self.mdu_config.mdu_vars[dvars.REFDATE]
+        return datetime(int(refdatestr[:4]), int(refdatestr[4:6]), int(refdatestr[6:]))
+
+    
     def get_cell_count(self):
         return int(self.dflowfm.get_var("ndxi"))  # number of non-boundary boxes, i.e. within-domain boxes
 
 
-    def get_refdate(self):
-        # This input has a line in the MDU file, but most other models probably don't care what the date is and we can just hardcode the date
-        refdatestr = self.mdu_config.mdu_vars[dvars.REFDATE]
-        return datetime(int(refdatestr[:4]), int(refdatestr[4:6]), int(refdatestr[6:]))
+    def get_cell_xy_coords(self):
+        # Return arrays of x and y coordinates at cell centers
+        n_cells = self.get_cell_count()
+        xx = np.array(self.dflowfm.get_var("xzw"))[:n_cells]
+        yy = np.array(self.dflowfm.get_var("yzw"))[:n_cells]
+        return np.array([[x, y] for x, y in zip(xx, yy)])
 
 
     def get_elevation(self):
@@ -251,7 +270,7 @@ class DFMEngine(HydroEngineBase):
 
 
     def get_vegetation(self):
-        # Convert to numpy arrays because DFM returns pointers and we don't want to accidentally modify them
+        # Convert to np arrays because DFM returns pointers and we don't want to modify them
         stemdensity = np.array(self.dflowfm.get_var("rnveg"))
         stemdiameter = np.array(self.dflowfm.get_var("diaveg"))
         stemheight = np.array(self.dflowfm.get_var("stemheight"))
@@ -274,9 +293,11 @@ class DFMEngine(HydroEngineBase):
         run into the issue of the model stopping prematurely.
         """
         if simstate.hydro_sim_days*86400 > int(self.mdu_config.mdu_vars[dvars.TSTOP]):
-            msg = (f"Model simulation time specified in MDU file (TStop = {self.mdu_config.mdu_vars[dvars.TSTOP]}) not long enough based on "
-                   "the inputs provided for sim_years, n_ets, and veg_interval, which give simulation length of "
-                   f"{simstate.hydro_sim_days*86400}. Please provide an arbitrarily larger number for TStop in MDU file.")
+            msg = (f"Model simulation time specified in MDU file (TStop = "
+                   f"{self.mdu_config.mdu_vars[dvars.TSTOP]}) not long enough based on the inputs "
+                   f"provided for sim_years, n_ets, and veg_interval, which give simulation length of "
+                   f"{simstate.hydro_sim_days*86400}. Please provide an arbitrarily larger number for "
+                   f"TStop in MDU file.")
             r.report(msg, level="ERROR")
             raise ValueError(msg)
 
@@ -323,52 +344,10 @@ class DFMEngine(HydroEngineBase):
 
 
     # --------------------------------------------------------
-    # merge_parallel_veg
+    # DFM mapmerge
     # --------------------------------------------------------
 
-    def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
-        """
-        Merge rank-local DYCOVE vegetation files into a global file.
-
-        Uses the DFM BMI-order global-cell mappings collected during
-        initialization. Only cells owned by each MPI rank are inserted
-        into the reconstructed global arrays; ghost-cell copies are ignored.
-        """
-
-        self.barrier()
-        error = None
-
-        if self.rank == 0:
-            try:
-                # NT: removing this because any error should be caught by the Exception
-                #     and I think it would be better to catch this via a test
-                # if not hasattr(self, "partition_maps"):
-                #     raise RuntimeError(
-                #         "Parallel partition mappings are unavailable on rank 0."
-                #     )
-
-                # Merge DFM files
-                self.run_dfm_mapmerge(
-                    self.model_dir, 
-                    self.dfm_path, 
-                    self.mdu_path, 
-                    self.partition_maps
-                )
-
-                # Merge vegetation files
-                self.run_vegetation_file_merge(outputdir, file_index, save_as_netcdf)
-
-            except Exception as exc:
-                r.report(traceback.format_exc(), level="ERROR")
-                error = (f"Parallel DFM map reconstruction failed: {type(exc).__name__}: {exc}")
-
-        error = self.comm.bcast(error, root=0)
-        if error is not None:
-            raise RuntimeError(error)
-
-
-    @staticmethod
-    def run_dfm_mapmerge(model_dir, dfm_path, mdu_path, partition_maps):
+    def run_dfm_mapmerge(self):
         """
         Merge rank-local DFM map files into one global map file using
         Deltares' native ``dfmoutput mapmerge`` utility.
@@ -377,48 +356,62 @@ class DFMEngine(HydroEngineBase):
         global DFM face ordering for reconstruction of DYCOVE vegetation output.
         """
 
-        import subprocess
+        self.barrier()
+        assert self.comm is not None  # for Pylance...
+        error = None
 
-        output_dir = model_dir / "output"
-        dfmoutput = dfm_path / "bin" / "dfmoutput"
+        if self.rank == 0:
+            try:
+                dfmoutput = self.dfm_path / "bin" / "dfmoutput"
+                if not dfmoutput.exists():
+                    raise FileNotFoundError(f"DFM output utility not found: {dfmoutput}")
 
-        if not dfmoutput.exists():
-            raise FileNotFoundError(f"DFM output utility not found: {dfmoutput}")
+                map_files = self.get_file_list(self.output_dir, "_map.nc")
+                merged_map = (self.output_dir / f"{self.mdu_path.stem}_map.nc")
 
-        nprocs = len(partition_maps)
+                merged_map.unlink(missing_ok=True)  # remove old map so check below means something
 
-        map_files = [
-            output_dir / f"{mdu_path.stem}_{rank:04d}_map.nc"
-            for rank in range(nprocs)
-        ]
+                cmd = [
+                    str(dfmoutput),
+                    "mapmerge",
+                    "--infile",
+                    *[str(f) for f in map_files],
+                    "--outfile",
+                    str(merged_map),
+                    "--force",
+                ]
 
-        missing = [str(f) for f in map_files if not f.exists()]
+                result = subprocess.run(cmd, 
+                                        cwd=self.output_dir, 
+                                        stderr=subprocess.PIPE, 
+                                        text=True)
+                if result.returncode != 0:
+                    raise RuntimeError(
+                        f"dfmoutput exited with code {result.returncode}: "
+                        f"{result.stderr.strip()[-2000:]}"
+                    )
 
-        if missing:
-            raise FileNotFoundError(
-                "Missing parallel DFM map file(s): "
-                + ", ".join(missing)
-            )
+                if not merged_map.exists():
+                    raise RuntimeError(f"DFM map merge did not create {merged_map}")
 
-        merged_map = (output_dir / f"{mdu_path.stem}_map.nc")
-
-        cmd = [
-            str(dfmoutput),
-            "mapmerge",
-            "--infile",
-            *[str(f) for f in map_files],
-            "--outfile",
-            str(merged_map),
-            "--force",
-        ]
-
-        subprocess.run(cmd, check=True, cwd=output_dir)
-
-        if not merged_map.exists():
-            raise RuntimeError(f"DFM map merge did not create {merged_map}")
+            except Exception as exc:
+                r.report(traceback.format_exc(), level="ERROR")
+                error = (f"Parallel DFM map reconstruction failed: {type(exc).__name__}: {exc}")
+            
+        error = self.comm.bcast(error, root=0)
+        if error is not None:
+            raise RuntimeError(error)
 
 
-    def run_vegetation_file_merge(self, outputdir, file_index, save_as_netcdf):
+    # --------------------------------------------------------
+    # merge_parallel_veg
+    # --------------------------------------------------------
+
+    # def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
+    #     """ Abstracted to base.py """
+
+
+    def run_vegetation_file_merge(self, veg_output_dir, file_index, save_as_netcdf):
         """
         Merge parallel vegetation files.
 
@@ -430,7 +423,7 @@ class DFMEngine(HydroEngineBase):
         n_global = len(owned_global_ids)
 
         target_global_ids = self.get_merged_map_cell_order(
-            self.model_dir, 
+            self.output_dir, 
             self.mdu_path, 
             owned_global_ids
         )
@@ -438,24 +431,34 @@ class DFMEngine(HydroEngineBase):
         global_to_output = {int(gid): i for i, gid in enumerate(target_global_ids)}
 
         proc_files_all = []
+        n_merged, n_skipped = 0, 0
 
         for year in file_index:
             for ets in file_index[year]:
                 for fname in file_index[year][ets]:
 
                     merged, attrs, proc_files = self.merge_parallel_cohort_file(
-                        outputdir,
+                        veg_output_dir,
                         fname,
                         self.partition_maps,
                         global_to_output,
                         n_global,
                     )
 
+                    if merged is None:
+                        n_skipped += 1
+                        continue  # no proc files for this cohort (no fractions on any rank)
+
+                    n_merged += 1
                     proc_files_all += proc_files
-                    save_as_netcdf(outputdir, fname, merged, saved_attrs=attrs)
+                    save_as_netcdf(veg_output_dir, fname, merged, saved_attrs=attrs)
 
         self.remove_proc_files(proc_files_all)
+        self.remove_proc_dirs(self.numprocs, veg_output_dir)
 
+        r.report(f"Vegetation file merge: {n_merged} cohort files written, "
+                 f"{n_skipped} cohorts had no rank files. ")
+        
 
     @staticmethod
     def get_owned_global_cell_ids(partition_maps):
@@ -480,7 +483,7 @@ class DFMEngine(HydroEngineBase):
 
 
     @staticmethod
-    def get_merged_map_cell_order(model_dir, mdu_path, owned_global_ids):
+    def get_merged_map_cell_order(output_dir, mdu_path, owned_global_ids):
         """
         Return global cell IDs in the native merged DFM map ordering.
 
@@ -488,7 +491,7 @@ class DFMEngine(HydroEngineBase):
         vegetation output.
         """
 
-        merged_map = (model_dir / "output" / f"{mdu_path.stem}_map.nc")
+        merged_map = (output_dir / f"{mdu_path.stem}_map.nc")
 
         if not merged_map.exists():
             raise FileNotFoundError(f"Merged DFM map file not found: {merged_map}")
@@ -536,68 +539,83 @@ class DFMEngine(HydroEngineBase):
         global_to_output,
         n_global,
     ):
-        """Merge one cohort output across all DFM MPI partitions."""
+        """
+        Merge one cohort output across all DFM MPI partitions.
+        
+        Skip files that don't exist, as it means no colonization occurred on that 
+        partition or it was removed due to senescence.
+        """
 
-        nprocs = len(partition_maps)
-
-        merged = {}
+        owned_output_ids = []
+        merged_parts = {}
         merged_attrs = None
         proc_files = []
 
-        for p_rank in range(nprocs):
-            proc_file = (outputdir / f"{fname}_proc{p_rank}.nc")
-
+        for p_rank, (globalnr, owned) in enumerate(partition_maps):
+            proc_file = outputdir / f"proc{p_rank}" / f"{fname}_proc{p_rank}.nc"
             if not proc_file.exists():
-                raise FileNotFoundError(
-                    f"Parallel vegetation file not found: "
-                    f"{proc_file}"
-                )
+                continue
 
-            globalnr, owned = partition_maps[p_rank]
             globalnr = np.asarray(globalnr, dtype=np.int64)
             owned = np.asarray(owned, dtype=bool)
-            owned_local_ids = np.flatnonzero(owned)
-
-            # Map each owned physical DFM cell into the exact face
-            # ordering of the native merged DFM map.
-            owned_output_ids = np.asarray(
-                [global_to_output[int(gid)] for gid in globalnr[owned]],
-                dtype=np.int64,
-            )
 
             with xr.open_dataset(proc_file) as c_sub:
                 if merged_attrs is None:
                     merged_attrs = dict(c_sub.attrs)
 
+                local_idx = np.asarray(c_sub["cell_idx"].values, dtype=np.int64).reshape(-1)
+                local_idx_real = owned[local_idx]   # drop ghost cells
+
+                output_ids = [global_to_output[int(g)] for g in globalnr[local_idx[local_idx_real]]]
+                owned_output_ids.append(np.asarray(output_ids, dtype=np.int64))
+
                 for key, var in c_sub.data_vars.items():
+                    if key == "cell_idx":
+                        continue
+
                     values = np.asarray(var.values).reshape(-1)
 
-                    if len(values) != len(globalnr):
+                    if len(values) != len(local_idx):
                         raise RuntimeError(
-                            f"{proc_file.name}: variable "
-                            f"{key!r} has length "
-                            f"{len(values)}, expected "
-                            f"{len(globalnr)}."
-                        )
+                            f"{proc_file.name}: variable {key!r} has length {len(values)}, "
+                            f"expected {len(local_idx)} (len of cell_idx)."
+                            )
 
-                    if key not in merged:
-                        merged[key] = np.zeros(
-                            n_global,
-                            dtype=values.dtype,
-                        )
+                    merged_parts.setdefault(key, []).append(values[local_idx_real])
 
-                    merged[key][owned_output_ids] = values[owned_local_ids]
+                proc_files.append(proc_file)
 
-            proc_files.append(proc_file)
+        if merged_attrs is None:
+            return None, None, []
+            
+        merged_idx = np.concatenate(owned_output_ids)
+        ordered_idx = np.argsort(merged_idx)
+        merged = {"cell_idx": merged_idx[ordered_idx].astype(np.int32)}
+        for key, values in merged_parts.items():
+            merged[key] = np.concatenate(values)[ordered_idx]
+
+        assert merged_attrs is not None  # for Pylance...
+        # Add n_cells as output attribute for expanding to grid when plotting
+        merged_attrs["n_cells"] = n_global
 
         return merged, merged_attrs, proc_files
 
-    
-    @staticmethod
-    def remove_proc_files(proc_files):
-        """ Remove/unlink parallel files after merging is complete. """
-        for proc_file in proc_files:
-            try:
-                proc_file.unlink(missing_ok=True)
-            except OSError as exc:
-                r.report(f"Could not remove {proc_file}: {exc}", level="WARNING")
+
+    def remove_parallel_files(self):
+        exts = ["_map.nc", ".dia", "_net.nc", ".mdu", ".cache"]
+        dirs = [self.output_dir, self.output_dir, self.model_dir, self.model_dir, self.model_dir]
+        for dir, ext in zip(dirs, exts):
+            file_list = self.get_file_list(dir, ext)
+            self.remove_proc_files(file_list, missing_ok=False)
+
+        
+    def get_file_list(self, dir, ext):
+        file_list = [
+            dir / f"{self.mdu_path.stem}_{p:04d}{ext}" for p in range(len(self.partition_maps))
+        ]
+        missing = [str(f) for f in file_list if not f.exists()]
+        if missing:
+            raise FileNotFoundError(
+                "Missing parallel DFM file(s): " + ", ".join(missing)
+            )
+        return file_list

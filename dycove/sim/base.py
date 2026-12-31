@@ -3,6 +3,7 @@
 ###############################################################
 
 from abc import ABC, abstractmethod
+import traceback
 from typing import Callable
 import numpy as np
 
@@ -154,16 +155,13 @@ class HydroSimulationBase(ABC):
     def run_simulation_without_vegetation(self):
         for hts in range(self.simstate.n_hydro_steps):
             r.print_runtime_updates(self.simstate, hts, self.veg_active)
-            self.hydro_step(self.simstate.veg_interval)  # run a big step
+            self.hydro_step(self.simstate.hydro_simstep_interval)  # run a big step
 
 
     def run_simulation_with_vegetation(self):
         for vts in range(self.simstate.n_veg_steps):
             r.print_runtime_updates(self.simstate, vts, self.veg_active)
-            if vts > 0:  # can't update vegetation without running hydro once
-                self.veg_coupler.update_vegetation_fractions(self.simstate, self.hydrostats)
-                self.outputs.save_vegetation_step(self.simstate)
-            self.veg_coupler.update_vegetation_simulation(self.simstate)
+            self.veg_coupler.update_vegetation(vts, self.simstate, self.hydrostats, self.outputs)
             self.eco_hydro_loop(self.simstate.n_hydro_substeps, self.simstate.hydro_interval)
 
 
@@ -200,6 +198,7 @@ class HydroSimulationBase(ABC):
     def finalize_simulation(self):
         self.engine.barrier()
         r.report("Merging outputs, cleaning up, and finalizing simulation...")
+        self.engine.map_merge()
         self.outputs.reconcile_vegetation_output()
         self.engine.cleanup()
         r.report("Simulation complete!")
@@ -224,7 +223,12 @@ class HydroEngineBase(ABC):
         try:
             from mpi4py import MPI
 
-        except ImportError:
+        except ModuleNotFoundError as e:
+            if e.name != "mpi4py":
+                raise  # in case there's another error aside from not being installed
+
+            # Fall back to serial mode
+            r.report("mpi4py library not detected, running simulation in serial mode.")
             self.comm = None
             self.rank = 0
             self.numprocs = 1
@@ -250,6 +254,55 @@ class HydroEngineBase(ABC):
 
 
     # --------------------------------------------------------
+    # Common vegetation file merge methods
+    # --------------------------------------------------------  
+
+    def merge_parallel_veg(self, veg_output_dir, file_index, save_as_netcdf):
+        """
+        Merge rank-local DYCOVE vegetation files into a global file.
+
+        This method bridges output handling from outputs.py with the merge method
+        of the specific model engine.
+        """
+        
+        self.barrier()
+        assert self.comm is not None  # for Pylance...
+        error = None
+
+        if self.rank == 0:
+            try:
+                self.run_vegetation_file_merge(veg_output_dir, file_index, save_as_netcdf)
+            except Exception as exc:
+                r.report(traceback.format_exc(), level="ERROR")
+                error = (f"Parallel vegetation file merge failed: {type(exc).__name__}: {exc}")
+
+        # Share the error with all ranks
+        error = self.comm.bcast(error, root=0)
+        if error is not None:
+            raise RuntimeError(error)
+
+
+    @staticmethod
+    def remove_proc_files(proc_files, missing_ok=True):
+        """ Remove/unlink parallel files after merging is complete. """
+        for proc_file in proc_files:
+            try:
+                proc_file.unlink(missing_ok=missing_ok)
+            except OSError as exc:
+                r.report(f"Could not remove {proc_file}: {exc}", level="WARNING")
+
+
+    @staticmethod
+    def remove_proc_dirs(n_procs, veg_dir):
+        for p_rank in range(n_procs):
+            veg_proc_dir = veg_dir / f"proc{p_rank}"
+            try:
+                veg_proc_dir.rmdir()
+            except OSError as exc:
+                r.report(f"Could not remove directory {veg_proc_dir}: {exc}", level="WARNING")
+
+
+    # --------------------------------------------------------
     # Abstract methods
     # --------------------------------------------------------    
 
@@ -267,13 +320,14 @@ class HydroEngineBase(ABC):
         """
         pass
 
-    # def prepare_output_reconciliation(self):
-    #     """Prepare engine-specific outputs before global output reconciliation."""
-    #     pass
+    @abstractmethod
+    def map_merge(self):
+        """ Merge map files of hydro/morpho model. """
+        pass
 
     @abstractmethod
     def cleanup(self):
-        """ Clean up resources. """
+        """ Clean up resources and remove parallel files. """
         pass
 
     # @abstractmethod
@@ -290,10 +344,15 @@ class HydroEngineBase(ABC):
         Required for now, only really used by DFM. 
         """
         pass
-    
+
     @abstractmethod
     def get_cell_count(self) -> int:
         """ Return number of active grid cells in the model. """
+        pass
+
+    @abstractmethod
+    def get_cell_xy_coords(self) -> int:
+        """ Return arrays of x and y coordinates at cell centers. """
         pass
 
     @abstractmethod
@@ -324,10 +383,17 @@ class HydroEngineBase(ABC):
         pass
 
     @abstractmethod
-    def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
+    def run_vegetation_file_merge(self, outputdir, file_index, save_as_netcdf):
         """ 
         Merge vegetation output files across MPI subdomains into single files. 
-        
-        Arguments come from OutputManager in outputs.py.
         """
         pass
+
+    # @abstractmethod
+    # def merge_parallel_veg(self, outputdir, file_index, save_as_netcdf):
+    #     """ 
+    #     Merge vegetation output files across MPI subdomains into single files. 
+        
+    #     Arguments come from OutputManager in outputs.py.
+    #     """
+    #     pass

@@ -4,11 +4,12 @@
 
 from pathlib import Path
 import numpy as np
+from matplotlib import path as mpath
 import json
 
 from dycove.sim.vegetation_data import VegetationAttributes, VegCohort
 from dycove.utils.simulation_reporting import Reporter
-from dycove.utils.array_math import cell_averaging, sum_product, sum_elementwise
+from dycove.utils.array_math import safe_array_division  ###cell_averaging, sum_product, sum_elementwise
 from dycove.constants import MIN_FRACTION, BURIAL_FRACTION, SCOUR_FRACTION, INIT_FRAC_MORT
 
 r = Reporter()
@@ -17,7 +18,7 @@ r = Reporter()
 ##### ---------- Shared methods ---------- #####
 class SharedVegMethods:
 
-    def compute_veg_model_quantities(self):
+    def compute_veg_model_quantities(self, n_cells):
         """
         Function to compute weighted area averages of model vegetation variables.
 
@@ -35,18 +36,27 @@ class SharedVegMethods:
             self.stemdiameter = None
             self.stemheight   = None
             return
-        
-        # Get list of cohort fractions and other attributes
-        fractions = [c.fraction for c in cohorts]
-        densities = [c.density for c in cohorts]
-        diameters = [c.diameter for c in cohorts]
-        heights   = [c.height   for c in cohorts]        
+
+        sum_dens = np.zeros(n_cells)
+        sum_frac = np.zeros(n_cells)
+        sum_diam = np.zeros(n_cells)
+        sum_ht   = np.zeros(n_cells)
+
+        # Using accumulators instead of cell_averaging() to save memory
+        for c in cohorts:
+            sum_frac[c.cell_idx] += c.fraction
+            sum_dens[c.cell_idx] += c.fraction * c.density
+            sum_diam[c.cell_idx] += c.fraction * c.diameter
+            sum_ht[c.cell_idx]   += c.fraction * c.height
+
         # Stem density in a single cell: sum of n_i*frac_i over all fractions frac_i in cell
-        self.stemdensity  = sum_product(fractions, densities)
-        # For veg height/diameter we just need a weighted average value in each cell based on cell fractions.
-        # Cells may have a sum of fractions less than 1, so we need to safely divide by the sum of fractions
-        self.stemdiameter = cell_averaging(fractions, diameters)
-        self.stemheight   = cell_averaging(fractions, heights)
+        # Simple because we say that empty space (i.e., total frac < 1) has density of zero and is included in density calculation.
+        self.stemdensity = sum_dens
+
+        # For veg height/diameter we need a weighted average value in each cell based on cell fractions.
+        # When a cell has a sum of fractions < 1, we need to divide by the sum of fractions.
+        self.stemdiameter = safe_array_division(sum_diam, sum_frac)
+        self.stemheight   = safe_array_division(sum_ht, sum_frac)
 
 
 class VegetationSpecies(SharedVegMethods):
@@ -67,6 +77,9 @@ class VegetationSpecies(SharedVegMethods):
         Options are 'random' or 'deterministic'. If rand_seed_frac is between 0 and 1, 
         'deterministic' will use a seed to evaluate the SAME set of cells for each colonization, 
         whereas 'random' will be truly random each time.
+    seed_polygon_csv : str or Path
+        Path to CSV file containing polygon vertex coordinates defining region for limiting
+        colonization.
     """
 
     def __init__(self, 
@@ -75,12 +88,16 @@ class VegetationSpecies(SharedVegMethods):
                  mor=0,
                  rand_seed_frac=1.0,
                  rand_seed_method="random",
+                 seed_polygon_csv=None,
                  ):
 
         self.attrs          = self.load_vegetation_attributes(Path(input_veg_filename))
         self.mor            = mor
         self.seed_frac      = rand_seed_frac
         self.seed_method    = rand_seed_method
+        
+        self.seed_poly_coords = self.read_verify_csv(seed_polygon_csv)
+        self.seed_poly_mask = None
 
         if species_name is not None:
             self.name = species_name
@@ -105,7 +122,34 @@ class VegetationSpecies(SharedVegMethods):
         return VegetationAttributes(**data)
 
 
-    def colonization(self, ets, min_depths, max_depths, fl_dr, combined_cohorts=None):
+    @staticmethod
+    def read_verify_csv(csv_file):
+        """ Read polygon CSV and return inside a list to match up with MultipleVegetationSpecies if necessary. """
+        if csv_file is None:
+            return None
+        try:
+            coords = np.loadtxt(csv_file, delimiter=",", ndmin=2)
+        except ValueError as e:
+            msg = (f"Could not read polygon CSV file '{csv_file}' as numeric x, y columns. "
+                   "If it has a header row, remove it. Details: " + str(e))
+            r.report(msg, level="ERROR")
+            raise ValueError(msg) from e
+        if coords.shape[1] != 2:
+            msg = f"Input polygon CSV file '{csv_file}' must have exactly two columns (x, y)."
+            r.report(msg, level="ERROR")
+            raise ValueError(msg)
+        if len(coords) < 3:
+            msg = f"Input polygon CSV file '{csv_file}' must contain at least three vertices."
+            r.report(msg, level="ERROR")
+            raise ValueError(msg)
+        return coords
+        
+
+# -------------------------------------------------- #
+# Colonization
+# ---------------------------------------------------#
+
+    def colonization(self, ets, min_depths, max_depths, fl_dr, cell_xy, combined_cohorts=None):
         """
         Colonize a :class:`~dycove.sim.vegetation_data.VegCohort` by adding a new 
         fraction to cells.
@@ -118,15 +162,17 @@ class VegetationSpecies(SharedVegMethods):
         ets : int
             Current ecological timestep within current ecological year.
         min_depths : numpy.ndarray
-            Array of minimum water depths [m] at each cell over the previous period.
+            Array of minimum water depths [m] at each grid cell over the previous period.
         max_depths : numpy.ndarray
-            Array of maximum water depths [m] at each cell over the previous period.
+            Array of maximum water depths [m] at each grid cell over the previous period.
         fl_dr : float
             Wet/dry threshold [m]; passed from constants.py).  
         combined_cohorts : list of VegetationSpecies or None, optional
             Relevant only if multiple species are present. Provides information about
             other species occupying space in cells. See colonization method of 
             :class:`~dycove.sim.vegetation.MultipleVegetationSpecies` for the use-case.
+        cell_xy : numpy.ndarray
+            Array of x, y coordinate pairs for computing polygon seed mask inds.
         """
 
         if self.attrs.start_col_ets <= ets < self.attrs.end_col_ets:
@@ -137,25 +183,33 @@ class VegetationSpecies(SharedVegMethods):
             fld_cond = (max_depths >= fl_dr)
 
             # Get indices for potential colonization
-            potential_inds = self.find_potential_inds(dry_cond, fld_cond)
+            wetdry_idx = self.find_wetdry_idx(dry_cond, fld_cond)
 
             # Create mask for potential colonization based on input fraction and method
             rand_mask = self.create_seed_fraction_mask(len(min_depths))
 
-            # Apply potential inds to mask
-            potential_inds_mask = np.zeros_like(rand_mask, dtype=bool)
-            potential_inds_mask[potential_inds] = True
-            selected_inds = potential_inds_mask & rand_mask
+            # Intersect potential indices with random seed mask as integer indices
+            candidate_idx = wetdry_idx[rand_mask[wetdry_idx]]
 
+            # Restrict candidates to the cells inside seed polygon (optional)
+            if self.seed_poly_coords is not None:
+                if self.seed_poly_mask is None:
+                    self.seed_poly_mask = mpath.Path(self.seed_poly_coords).contains_points(cell_xy)
+                candidate_idx = candidate_idx[self.seed_poly_mask[candidate_idx]]
+
+            # Compute new fraction based on available space
             existing_cohorts = combined_cohorts if combined_cohorts else self.cohorts
-            new_fraction = self.compute_new_fraction(existing_cohorts, selected_inds)
+            new_cell_idx, new_fraction = self.compute_new_fraction(existing_cohorts,
+                                                                   candidate_idx, 
+                                                                   len(min_depths))
 
             # Create new cohort for latest colonization
-            # new_fraction is an array, other quantities are scalars
+            # Even if there are no fractions on local rank, create cohort anyway for tracking purposes
             new_cohort = VegCohort(
                 name=self.name,
                 cohort_id=self.cohort_id,
                 n_ets=0,
+                cell_idx=new_cell_idx,
                 fraction=new_fraction,
                 density=self.attrs.stemdens[0],
                 diameter=self.attrs.stemdiam_0,
@@ -168,7 +222,7 @@ class VegetationSpecies(SharedVegMethods):
             self.cohort_id += 1
 
 
-    def find_potential_inds(self, dry_cell_arr: np.ndarray, fld_cell_arr: np.ndarray):
+    def find_wetdry_idx(self, dry_cell_arr: np.ndarray, fld_cell_arr: np.ndarray):
         # Cells must experience both wet AND dry conditions during previous ETS
         if self.attrs.col_method == 1:
             return np.where(dry_cell_arr & fld_cell_arr)[0]
@@ -190,7 +244,7 @@ class VegetationSpecies(SharedVegMethods):
     def create_seed_fraction_mask(self, array_len: int):
         """ Create a mask based on random seeding """
         # Number of indices where we will allow colonization
-        n_inds = int(np.floor(self.seed_frac*array_len))
+        n_idx = int(np.floor(self.seed_frac*array_len))
         # Initialize mask with all False
         rand_mask = np.zeros(array_len, dtype=bool)
         # Set RNG depending on seeding style choice
@@ -198,33 +252,43 @@ class VegetationSpecies(SharedVegMethods):
             rng = np.random.default_rng(0) 
         else:
             rng = np.random.default_rng()
-        inds = rng.choice(array_len, n_inds, replace=False)
-        rand_mask[inds] = True
+        idx = rng.choice(array_len, n_idx, replace=False)
+        rand_mask[idx] = True
         return rand_mask
 
 
-    def compute_new_fraction(self, existing_cohorts: list, inds2colonize: np.ndarray):
-        """ Compute a new cohort’s fractional cover based on available space. """
-        new_fraction = np.zeros(len(inds2colonize))
-        existing_fractions = [c.fraction for c in existing_cohorts]
+    def compute_new_fraction(self, existing_cohorts: list, inds2colonize: np.ndarray, n_cells: int):
+        """
+        Compute a new cohort's fractional cover based on available space.
 
-        if not existing_fractions:
-            # Create vegetation fraction array based on the hydro conditions and random filtering
-            new_fraction[inds2colonize] = self.attrs.fraction_0
-        else:
-            # TODO: Maybe find a better way of avoiding continuous appends with each colonization. 
-            #       E.g., avoid adding a new fraction if no space anywhere, etc. But that would mean 
-            #       that ZERO cells anywhere have favorable hydro conditions AND space available 
-            #       (not many cases).
-            # Determine available space based on sum of fractions in each cell
-            fraction_uncovered = 1 - sum_elementwise(existing_fractions)
-            # Compute new fraction to be colonized; min: space available, max: initial veg fraction
-            candidate_fraction = np.minimum(fraction_uncovered, self.attrs.fraction_0)
-            # We apply new fractions where partial flooding condition is met, and within cells selected via seed_frac
-            new_fraction[inds2colonize] = candidate_fraction[inds2colonize]
+        Returns
+        -------
+        cell_idx : numpy.ndarray
+            1-D array of grid cell indices with nonzero new fraction.
+        new_fraction : numpy.ndarray
+            1-D array of positive new fractions corresponding to ``cell_idx``.
+        n_cells : int
+            Number of model grid cells.
+        """
+        inds2colonize = np.asarray(inds2colonize, dtype=int)
+        if inds2colonize.size == 0:
+            return np.empty(0, dtype=int), np.empty(0, dtype=float)
 
-        return new_fraction
+        # Add up existing vegetation on the full grid
+        vegetated = np.zeros(n_cells)
+        for c in existing_cohorts:
+            vegetated[c.cell_idx] += c.fraction  # cell_idx and fraction are same length for given cohort c
 
+        # Space available at candidate cells, capped at the initial fraction
+        raw_fractions = np.minimum(1 - vegetated[inds2colonize], self.attrs.fraction_0)
+
+        nonzero = raw_fractions > MIN_FRACTION
+        return inds2colonize[nonzero].astype(np.int32), raw_fractions[nonzero]
+
+
+# -------------------------------------------------- #
+# Mortality
+# ---------------------------------------------------#
 
     def mortality(self, hydro_vars, morpho_vars):
         """ Delegate to internal methods. """
@@ -310,12 +374,13 @@ class VegetationSpecies(SharedVegMethods):
         # Loop over fractions and their current shoot/root lengths and compare to erosion/sedimentation
         for c in self.cohorts:
             # If morphology is off, we still need these zero arrays for calculations in apply_mortality()
-            if self.mor == 0:
+            if self.mor == 0: 
                 c.potential_mort_burial = np.zeros_like(c.fraction)
                 c.potential_mort_scour  = np.zeros_like(c.fraction)
             else:
-                c.potential_mort_burial = np.where(bl_diff >= burial_frac*c.height, 1, 0)
-                c.potential_mort_scour  = np.where(bl_diff <= -scour_frac*c.rootlength, 1, 0)
+                bl_diff_veg_cells = bl_diff[c.cell_idx]
+                c.potential_mort_burial = np.where(bl_diff_veg_cells >= burial_frac*c.height, 1, 0)
+                c.potential_mort_scour  = np.where(bl_diff_veg_cells <= -scour_frac*c.rootlength, 1, 0)
 
 
     def apply_mortality(self):
@@ -332,24 +397,25 @@ class VegetationSpecies(SharedVegMethods):
             # Reference fraction (initial or existing fraction) used in applied mortality calculations
             ref_fraction = self.attrs.fraction_0 if INIT_FRAC_MORT else c.fraction
 
-            # Vegetation fractions lost to flooding
-            c.potential_mort_flood = self.potential_mort_flood[c.lifestage-1]
-            c.applied_mort_flood = np.where(c.fraction > MIN_FRACTION, ref_fraction * c.potential_mort_flood, 0.)
-            # Vegetation fractions lost to dessication
-            c.potential_mort_desic = self.potential_mort_desic[c.lifestage-1]
-            c.applied_mort_desic  = np.where(c.fraction > MIN_FRACTION, ref_fraction * c.potential_mort_desic, 0.)
-            # Vegetation fractions lost to uprooting
-            c.potential_mort_uproot = self.potential_mort_uproot[c.lifestage-1]
-            c.applied_mort_uproot = np.where(c.fraction > MIN_FRACTION, ref_fraction * c.potential_mort_uproot, 0.)
-            # Vegetation fractions lost to deposition
-            c.applied_mort_burial = np.where(c.fraction > MIN_FRACTION, ref_fraction * c.potential_mort_burial, 0.)
-            # Vegetation fractions lost to erosion
-            c.applied_mort_scour  = np.where(c.fraction > MIN_FRACTION, ref_fraction * c.potential_mort_scour, 0.)
+            # Only operate on cells with active vegetation 
+            active_veg = c.fraction > MIN_FRACTION
+
+            # Potential mortality for the current cohort's lifestage, sliced to active vegetated cells
+            c.potential_mort_flood  = self.potential_mort_flood[c.lifestage-1][c.cell_idx]
+            c.potential_mort_desic  = self.potential_mort_desic[c.lifestage-1][c.cell_idx]
+            c.potential_mort_uproot = self.potential_mort_uproot[c.lifestage-1][c.cell_idx]
+
+            # Applied mortality
+            c.applied_mort_flood  = np.where(active_veg, ref_fraction * c.potential_mort_flood, 0.)
+            c.applied_mort_desic  = np.where(active_veg, ref_fraction * c.potential_mort_desic, 0.)
+            c.applied_mort_uproot = np.where(active_veg, ref_fraction * c.potential_mort_uproot, 0.)
+            c.applied_mort_burial = np.where(active_veg, ref_fraction * c.potential_mort_burial, 0.)
+            c.applied_mort_scour  = np.where(active_veg, ref_fraction * c.potential_mort_scour, 0.)
+
             # Subtract all mortality fractions from actual fractions, but maintain minimum fraction of zero
             c.applied_mort_total = c.applied_mort_flood + c.applied_mort_desic + c.applied_mort_uproot + \
                                    c.applied_mort_burial + c.applied_mort_scour
-            fractions_left = c.fraction - c.applied_mort_total
-            fractions_left = np.maximum(fractions_left, 0)  # no negative fractions
+            fractions_left = np.maximum(c.fraction - c.applied_mort_total, 0)  # no negative fractions
 
             # Update fractions in cohort
             # For fractions that decay slowly over time, round down to zero when they get small enough
@@ -382,6 +448,10 @@ class VegetationSpecies(SharedVegMethods):
 
         return mort_frac
 
+
+# -------------------------------------------------- #
+# Growth
+# ---------------------------------------------------#
     
     def stemheight_growth(self, ets):
         """ Computes stem height based on growth functions in VegAttributes. """
@@ -416,6 +486,10 @@ class VegetationSpecies(SharedVegMethods):
                     c.rootlength += self.attrs.root_growth_rates[c.lifestage-1]  # else, remain constant
 
 
+# -------------------------------------------------- #
+# Miscellaneous
+# ---------------------------------------------------#
+
     def update_n_cohort_ets(self):
         """ Advance the number of ETS each cohort has lived by one. """
         for c in self.cohorts:
@@ -424,35 +498,30 @@ class VegetationSpecies(SharedVegMethods):
 
     def update_lifestage_and_stemdensity(self):
         """ 
-        Function to be called at the end of every eco year. 
+        Function to be called at the end of every eco year (at ETS == 1, actually). 
 
         Updates the life stage and the year within the life stage for each cohort.
+
+        Removes old cohorts.
 
         Stem density update is done here because it only depends on eco year and does not 
         change during the year.
         """
 
-        cohorts_to_remove = []
-        for i, c in enumerate(self.cohorts):
-            # If we have reached final year in the life stage
-            if c.lifestage_year == self.attrs.years_max[c.lifestage-1]:
-                # If unit has not yet reached final life stage
-                if c.lifestage != self.attrs.nls:
-                    c.lifestage   += 1    # Move this fraction to next life stage
-                    c.lifestage_year = 1  # Restart counter for years within life stage
-                    # TODO: Consider moving this elsewhere?
-                    c.density = self.attrs.stemdens[c.lifestage-1]  # Apply stemdens from the NEXT lifestage (lifestage was just increased by 1)
-                else:
-                    # REMOVE FRACTION FROM LIST OF FRACTIONS, need to be careful with this
-                    cohorts_to_remove.append(i)
+        retained_cohorts = []
+        for c in self.cohorts:
+            # if not c.fraction.any():
+            #     continue  # No vegetation left
+            if c.lifestage_year >= self.attrs.years_max[c.lifestage-1]:  # Should never be greater than
+                if c.lifestage == self.attrs.nls:
+                    continue  # Reached end of final life stage
+                c.lifestage += 1      # Move this fraction to next life stage
+                c.lifestage_year = 1  # Restart counter for years within life stage
+                c.density = self.attrs.stemdens[c.lifestage-1]  # stemdens for the NEW lifestage
             else:
                 c.lifestage_year += 1
-        if cohorts_to_remove:
-            self.remove_old_cohorts(cohorts_to_remove)
-
-
-    def remove_old_cohorts(self, list_of_inds):
-        self.cohorts = [x for i, x in enumerate(self.cohorts) if i not in list_of_inds]
+            retained_cohorts.append(c)
+        self.cohorts[:] = retained_cohorts
 
 
     def get_drag(self):
@@ -488,12 +557,12 @@ class MultipleVegetationSpecies(SharedVegMethods):
         # Flatten vegetation cohorts across species into single list
         return [c for sp in self.species_list for c in sp.cohorts]
 
-    def colonization(self, ets, min_depths, max_depths, fl_dr):
+    def colonization(self, ets, min_depths, max_depths, fl_dr, cell_xy):
         for sp in self.species_list:
             # Sync current cohort count with individual species object
             sp.cohort_id = self.cohort_id
             # Passing flattened list of all cohorts for all species for colonization calculation
-            sp.colonization(ets, min_depths, max_depths, fl_dr, combined_cohorts=self.cohorts)
+            sp.colonization(ets, min_depths, max_depths, fl_dr, cell_xy, combined_cohorts=self.cohorts)
             self.cohort_id = sp.cohort_id  # Retrieve updated cohort count after it has been advanced
         r.report(f"Number of veg fractions total: {len(self.cohorts)}")
 

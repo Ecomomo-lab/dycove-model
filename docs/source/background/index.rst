@@ -149,7 +149,6 @@ This particular set of attributes, used in Brückner et al. (2019), is loosely b
 .. code-block:: python
 
    {
-     "age_max": 20,
      "nls": 2,
      "fraction_0": 0.4,
      "stemht_0": 0.1,
@@ -218,7 +217,6 @@ Life Stages
 
 Relevant `.json` input attributes:
 
-- ``'age_max'``: Maximum age of the species in years. Must be equal to the sum of ``'years_max'`` across all life stages.
 - ``'nls'``: Number of life stages for the species.
 - ``'years_max'`` (life stage attr.): Maximum number of years spent in a life stage.
 

@@ -100,7 +100,8 @@ class BaseMapLoader(ABC):
 
         # Single location for storing names of vegetation variables stored in class `VegCohort`
         # DYCOVE related and independent on the numerical model being used
-        self.veg_varnames = {'Fractions': 'fraction', 
+        self.veg_varnames = {'Active cells': 'cell_idx',
+                             'Fractions': 'fraction', 
                              'Stem Density': 'density', 
                              'Stem Diameter': 'diameter', 
                              'Stem Height': 'height',
@@ -144,12 +145,12 @@ class BaseMapLoader(ABC):
         
     def _load_veg(self, ets, eco_year):
         """
-        Read vegetation files, this function abstracts similar logic among DFM and ANUGA
-        No. of vegetation cohorts present is equal to the eco year we are plotting
-        No cached variable here because these files are written every ETS
+        Read vegetation files, this function abstracts similar logic among DFM and ANUGA.
+        No cached variable here because these files are written every ETS.
         """
 
         veg_data = {"fractions": [],
+                    "cell_idx": [],
                     "quantities": [],
                     "cohorts": [],
                     }
@@ -169,6 +170,8 @@ class BaseMapLoader(ABC):
                 veg_data["cohorts"].append((c.attrs[self.veg_varnames["Species"]], 
                                             c.attrs[self.veg_varnames["Cohort"]]))
                 veg_data["fractions"].append(c.data_vars[self.veg_varnames["Fractions"]])
+                if self.veg_varnames["Active cells"] in c.data_vars:  # will be with 0.3.0 update
+                    veg_data["cell_idx"].append(c.data_vars[self.veg_varnames["Active cells"]])
                 if self.veg_varnames[self.quantity] in c.attrs:
                     veg_data["quantities"].append(c.attrs[self.veg_varnames[self.quantity]])
                 else:  # redundant if quantity is 'Fractions'
@@ -194,6 +197,8 @@ class BaseMapLoader(ABC):
         # Distribute veg_data to correct keys in data dict
         data["Cohort Names"] = veg_data["cohorts"]
         data["Fractions"] = veg_data["fractions"]
+        if "cell_idx" in veg_data:
+            data["Active Cells"] = veg_data["cell_idx"]
         # For all other quantities, we still need Fractions in order to do weighted averaging of cohorts in grid cells
         data[self.quantity] = veg_data["quantities"]  # if quantity is Fractions, this line is redundant
         return data
